@@ -33,6 +33,9 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 | `task mods:add -- <slug...>` | pack: add mods through Pakku and print the lock diff.    |
 | `task mods:rm -- <slug...>`  | pack: remove mods and print the lock diff.               |
 | `task mods:update`           | pack: update all mods, or only `-- <slug...>`.           |
+| `task mods:link`             | pack: link mods to the platform they lack.               |
+
+On a multiplatform pack `mods:add`, `mods:link` and `mods:update` need a [CurseForge API key](../troubleshooting.md#curseforge-key-missing). `mods:add -- -y <slug...>` answers Pakku's questions with yes. `mods:link -- <modrinth-slug>=<curseforge-slug>` pairs slugs that differ.
 
 `mods:add`, `mods:rm` and `mods:update` fetch the jars afterwards, and refuse while the game runs from the [Pandora instance](../troubleshooting.md#pandora-game-running).
 
@@ -48,11 +51,12 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 
 ## Build and release
 
-| Task                           | Does                                                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `task build`                   | pack: build the `.mrpack` into `packs/<id>/build/` (dev version; `VERSION=x.y.z`; `SERVERPACK=true` adds the server zip).            |
-| `task release -- x.y.z`        | pack: validate, promote its changelog, commit, tag `<id>/x.y.z` and push.                                                            |
-| `task publish:modrinth -- ...` | pack: upload the built `.mrpack`. Flags: `--dry-run`, `--skip-existing`, `--version x.y.z`. Reads `.env` and the pack's `pack.json`. |
+| Task                             | Does                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `task build`                     | pack: build and check the exports in `packs/<id>/build/` (dev version; `VERSION=x.y.z`; `SERVERPACK=true` adds the server zip).            |
+| `task release -- x.y.z`          | pack: validate, promote its changelog, commit, tag `<id>/x.y.z` and push.                                                                  |
+| `task publish:modrinth -- ...`   | pack: upload the built `.mrpack`. Flags: `--dry-run`, `--skip-existing`, `--version x.y.z`. Reads `.env` and the pack's `pack.json`.       |
+| `task publish:curseforge -- ...` | pack: upload the built CurseForge zip once per release. Flags: `--dry-run`, `--version x.y.z`. Reads `.env`; needs `gh` for a real upload. |
 
 ## Local server
 
@@ -64,7 +68,7 @@ One server runs at a time; each pack keeps its own world.
 | `task server:down`   | pack: stop them.                                                                                                                                                       |
 | `task server:logs`   | pack: follow the logs.                                                                                                                                                 |
 | `task server:update` | pack: pull images and force a modpack resync.                                                                                                                          |
-| `task server:smoke`  | pack: boot a throwaway server from the built `.mrpack` and wait for the ready line.                                                                                    |
+| `task server:smoke`  | pack: boot a throwaway server from the built `.mrpack` and wait for the ready line. `-- --curseforge` boots the CurseForge zip (needs `CURSEFORGE_API_KEY`).           |
 
 ## Verify it worked
 

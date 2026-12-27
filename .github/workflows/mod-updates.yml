@@ -6,6 +6,9 @@ name: Mod updates
 # Repo setting required: Settings > Actions > General > "Allow GitHub Actions
 # to create and approve pull requests" must be enabled when using GITHUB_TOKEN.
 #
+# A pack that also targets CurseForge is skipped without the CURSEFORGE_API_KEY
+# secret: Pakku would update only its Modrinth half.
+#
 # Token: PRs created with GITHUB_TOKEN do not trigger other workflows, so the
 # smoke test runs inside this workflow. If the optional BOT_TOKEN secret is
 # set (PAT or app token), it is used instead and the PR also triggers CI.
@@ -78,17 +81,32 @@ jobs:
 
             - run: task setup PACK="$PACK"
 
-            - name: Update all mods
-              timeout-minutes: 10
-              working-directory: packs/${{ matrix.pack }}
+            - name: Check for the CurseForge key
+              id: key
+              env:
+                  CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
               run: |
-                  mkdir -p build
-                  cp pakku-lock.json build/old-pakku-lock.json
+                  target=$(jq -r '.target' "packs/$PACK/pakku-lock.json")
+                  if [ "$target" != "modrinth" ] && [ -z "$CURSEFORGE_API_KEY" ]; then
+                      echo "::notice::Skipping $PACK: it targets CurseForge and the CURSEFORGE_API_KEY secret is not set"
+                  else
+                      echo "update=true" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Update all mods
+              if: steps.key.outputs.update == 'true'
+              timeout-minutes: 10
+              env:
+                  CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+              run: |
+                  mkdir -p "packs/$PACK/build"
+                  cp "packs/$PACK/pakku-lock.json" "packs/$PACK/build/old-pakku-lock.json"
                   # stdin from /dev/null so any prompt fails fast instead of hanging
-                  java -jar "$GITHUB_WORKSPACE/pakku.jar" update -a < /dev/null
+                  task mods:update PACK="$PACK" < /dev/null
 
             - name: Detect changes
               id: changes
+              if: steps.key.outputs.update == 'true'
               run: |
                   if git diff --quiet -- "packs/$PACK/pakku-lock.json"; then
                       echo "changed=false" >> "$GITHUB_OUTPUT"

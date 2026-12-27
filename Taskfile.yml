@@ -100,11 +100,21 @@ tasks:
 
     mods:add:
         desc: "Add mods (Pakku) and show the lock diff: task mods:add -- <slug...>"
+        dotenv: [".env"]
         env:
             TASK_PACK: "{{.PACK}}"
             PACK_CWD: "{{.USER_WORKING_DIR}}"
         cmds:
             - node scripts/mods.ts add {{.CLI_ARGS}}
+
+    mods:link:
+        desc: "Find each mod on the platform it lacks: task mods:link [-- <modrinth-slug>=<curseforge-slug>...]"
+        dotenv: [".env"]
+        env:
+            TASK_PACK: "{{.PACK}}"
+            PACK_CWD: "{{.USER_WORKING_DIR}}"
+        cmds:
+            - node scripts/mods.ts link {{.CLI_ARGS}}
 
     mods:rm:
         desc: "Remove mods (Pakku) and show the lock diff: task mods:rm -- <slug...>"
@@ -116,6 +126,7 @@ tasks:
 
     mods:update:
         desc: "Update all mods, or only the given ones: task mods:update [-- <slug...>]"
+        dotenv: [".env"]
         env:
             TASK_PACK: "{{.PACK}}"
             PACK_CWD: "{{.USER_WORKING_DIR}}"
@@ -149,6 +160,15 @@ tasks:
             PACK_CWD: "{{.USER_WORKING_DIR}}"
         cmds:
             - node scripts/publish-modrinth.ts {{.CLI_ARGS}}
+
+    publish:curseforge:
+        desc: "Upload the built CurseForge zip: task publish:curseforge -- [--dry-run] [--version x.y.z]"
+        dotenv: [".env"]
+        env:
+            TASK_PACK: "{{.PACK}}"
+            PACK_CWD: "{{.USER_WORKING_DIR}}"
+        cmds:
+            - node scripts/publish-curseforge.ts {{.CLI_ARGS}}
 
     server:up:
         desc: Build the dev pack and start the local server + playit (needs server/.env; task server:up SERVER_USE_ENV_PACK=true skips the local build)
@@ -189,9 +209,10 @@ tasks:
             - node scripts/server.ts update
 
     server:smoke:
-        desc: Boot a throwaway server from the built .mrpack and wait for the ready line
+        desc: "Boot a throwaway server from the built .mrpack (-- --curseforge: from the CurseForge zip) and wait for the ready line"
+        dotenv: [".env"]
         env:
             TASK_PACK: "{{.PACK}}"
             PACK_CWD: "{{.USER_WORKING_DIR}}"
         cmds:
-            - node scripts/smoke.ts
+            - node scripts/smoke.ts {{.CLI_ARGS}}

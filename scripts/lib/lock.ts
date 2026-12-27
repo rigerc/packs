@@ -4,6 +4,15 @@ import { BastionError } from "./errors.ts";
 
 export type ProjectSide = "CLIENT" | "SERVER" | "BOTH";
 
+export type LockedFile = {
+    type: string;
+    file_name: string;
+    id: string;
+    parent_id?: string;
+    url?: string;
+    hashes?: Record<string, string>;
+};
+
 export type LockProject = {
     pakku_id: string;
     type: string;
@@ -11,7 +20,9 @@ export type LockProject = {
     slug: Record<string, string>;
     name: Record<string, string>;
     id: Record<string, string>;
-    files: unknown[];
+    redistributable?: boolean;
+    export?: boolean;
+    files: LockedFile[];
 };
 
 export type PakkuLock = {

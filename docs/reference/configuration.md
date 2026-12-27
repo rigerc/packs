@@ -30,12 +30,12 @@ All four keys must be present. `task packs:new` writes them empty.
 }
 ```
 
-| Field                 | Meaning                                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| `modrinthProjectId`   | Modrinth project id (not the slug). Empty: nothing is uploaded to Modrinth.                  |
-| `curseforgeProjectId` | CurseForge project id for the release workflow.                                              |
-| `publishServerPack`   | Reserved; not used yet.                                                                      |
-| `bundled`             | Mods allowed to ship as a jar, per platform, mapped to why that is allowed. Not checked yet. |
+| Field                 | Meaning                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modrinthProjectId`   | Modrinth project id (not the slug). Empty: nothing is uploaded to Modrinth.                                                                                                                              |
+| `curseforgeProjectId` | CurseForge numeric project id. Empty: nothing is uploaded to CurseForge.                                                                                                                                 |
+| `publishServerPack`   | Upload the server pack to CurseForge as a child of the client file. Every server mod must be redistributable.                                                                                            |
+| `bundled`             | Mods allowed to ship as a jar, per platform, mapped to why that is allowed, for example `"curseforge": { "some-mod": "MIT, https://example.com/license" }`. `task build` fails on any other bundled jar. |
 
 ## Override folders
 
@@ -62,15 +62,15 @@ Every pack must set the base options and keep KubeJS's web server off (`kubejs/c
 
 ## Other files
 
-| File                      | Purpose                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `Taskfile.yml`            | Task definitions and the pinned `PAKKU_*` and `AUTHLIB_*` versions and hashes. |
-| `mise.toml`               | Pinned Java 21, Node 26, pnpm, Task.                                           |
-| `packs/.gitignore`        | Which game files in a pack folder are never committed.                         |
-| `packs/<id>/CHANGELOG.md` | Keep a Changelog format; releases promote `## [Unreleased]`.                   |
-| `server/.env`             | Local server settings (gitignored, copy of `server/.env.example`).             |
-| `server/<id>.env`         | Optional, gitignored: settings for one pack, read after `server/.env`.         |
-| `.env`                    | Local publish credentials (gitignored): `MODRINTH_TOKEN`.                      |
+| File                      | Purpose                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `Taskfile.yml`            | Task definitions and the pinned `PAKKU_*` and `AUTHLIB_*` versions and hashes.              |
+| `mise.toml`               | Pinned Java 21, Node 26, pnpm, Task.                                                        |
+| `packs/.gitignore`        | Which game files in a pack folder are never committed.                                      |
+| `packs/<id>/CHANGELOG.md` | Keep a Changelog format; releases promote `## [Unreleased]`.                                |
+| `server/.env`             | Local server settings (gitignored, copy of `server/.env.example`).                          |
+| `server/<id>.env`         | Optional, gitignored: settings for one pack, read after `server/.env`.                      |
+| `.env`                    | Local credentials (gitignored): `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`, `CURSEFORGE_API_KEY`. |
 
 ## Verify it worked
 

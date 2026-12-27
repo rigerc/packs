@@ -1,6 +1,8 @@
 name: Release
 
 # One pack per tag: <id>/x.y.z (created by `task release PACK=<id> -- x.y.z`).
+# `build` makes and checks the exports, `smoke` boots a server from each in parallel, `release`
+# creates the GitHub Release and publishes it.
 
 on:
     push:
@@ -14,9 +16,15 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    release:
+    build:
         runs-on: ubuntu-latest
-        timeout-minutes: 60
+        timeout-minutes: 30
+        outputs:
+            pack: ${{ steps.tag.outputs.pack }}
+            version: ${{ steps.tag.outputs.version }}
+            title: ${{ steps.tag.outputs.title }}
+            curseforge: ${{ steps.build.outputs.curseforge }}
+            serverpack: ${{ steps.build.outputs.serverpack }}
         env:
             TAG: ${{ github.ref_name }}
             BUILD_SERVERPACK: ${{ vars.BUILD_SERVERPACK == 'true' && 'true' || 'false' }}
@@ -51,6 +59,7 @@ jobs:
                   } >> "$GITHUB_ENV"
                   {
                       echo "pack=$pack"
+                      echo "version=$version"
                       echo "title=$name $version"
                   } >> "$GITHUB_OUTPUT"
 
@@ -69,11 +78,95 @@ jobs:
             - run: task setup PACK="$PACK"
 
             - name: Build
-              run: task build PACK="$PACK" VERSION="$VERSION" SERVERPACK="$BUILD_SERVERPACK"
+              id: build
+              run: |
+                  # A pack that publishes its server pack needs one, whatever the variable says.
+                  if [ "$(jq -r '.publishServerPack' "packs/$PACK/pack.json")" = "true" ]; then
+                      BUILD_SERVERPACK=true
+                  fi
+                  task build PACK="$PACK" VERSION="$VERSION" SERVERPACK="$BUILD_SERVERPACK"
+                  if compgen -G "packs/$PACK/build/curseforge/*.zip" > /dev/null; then
+                      echo "curseforge=true" >> "$GITHUB_OUTPUT"
+                  fi
+                  echo "serverpack=$BUILD_SERVERPACK" >> "$GITHUB_OUTPUT"
 
-            - name: Server smoke test
+            - name: Upload the exports
+              uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: exports
+                  path: |
+                      packs/${{ steps.tag.outputs.pack }}/build/modrinth
+                      packs/${{ steps.tag.outputs.pack }}/build/curseforge
+                      packs/${{ steps.tag.outputs.pack }}/build/serverpack
+                  if-no-files-found: error
+                  overwrite: true
+
+    smoke:
+        name: smoke (${{ matrix.export }})
+        needs: build
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                export: [modrinth, curseforge]
+        env:
+            TAG: ${{ github.ref_name }}
+            PACK: ${{ needs.build.outputs.pack }}
+            VERSION: ${{ needs.build.outputs.version }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - uses: jdx/mise-action@v5.6.2
+
+            - run: pnpm install --frozen-lockfile
+
+            - name: Download the exports
+              uses: actions/download-artifact@v8.0.2
+              with:
+                  name: exports
+                  path: packs/${{ needs.build.outputs.pack }}/build
+
+            - name: Boot a server from the .mrpack
+              if: matrix.export == 'modrinth'
               run: task server:smoke PACK="$PACK"
               timeout-minutes: 20
+
+            # Skips itself, with a notice, without the key or a CurseForge target.
+            - name: Boot a server from the CurseForge zip
+              if: matrix.export == 'curseforge'
+              env:
+                  CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+              run: task server:smoke PACK="$PACK" -- --curseforge
+              timeout-minutes: 20
+
+    release:
+        needs: [build, smoke]
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        env:
+            TAG: ${{ github.ref_name }}
+            PACK: ${{ needs.build.outputs.pack }}
+            VERSION: ${{ needs.build.outputs.version }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - uses: jdx/mise-action@v5.6.2
+
+            - run: pnpm install --frozen-lockfile
+
+            - name: Download the exports
+              uses: actions/download-artifact@v8.0.2
+              with:
+                  name: exports
+                  path: packs/${{ needs.build.outputs.pack }}/build
+
+            # The release notes compare lock files with Pakku.
+            - run: task setup PACK="$PACK"
 
             - name: Write release notes
               run: node scripts/release-notes.ts "$VERSION" --out "packs/$PACK/build/release-notes.md"
@@ -81,6 +174,7 @@ jobs:
             - name: Detect prerelease
               id: kind
               run: |
+                  # shellcheck disable=SC2016
                   node --input-type=module -e '
                     import { isPrerelease } from "./scripts/lib/semver.ts";
                     console.log(`prerelease=${isPrerelease(process.env.VERSION ?? "")}`);
@@ -91,13 +185,14 @@ jobs:
               uses: softprops/action-gh-release@v3.1.0
               with:
                   tag_name: ${{ github.ref_name }}
-                  name: ${{ steps.tag.outputs.title }}
-                  body_path: packs/${{ steps.tag.outputs.pack }}/build/release-notes.md
+                  name: ${{ needs.build.outputs.title }}
+                  body_path: packs/${{ needs.build.outputs.pack }}/build/release-notes.md
                   prerelease: ${{ steps.kind.outputs.prerelease == 'true' }}
                   fail_on_unmatched_files: true
                   files: |
-                      packs/${{ steps.tag.outputs.pack }}/build/modrinth/*.mrpack
-                      ${{ env.BUILD_SERVERPACK == 'true' && format('packs/{0}/build/serverpack/*.zip', steps.tag.outputs.pack) || '' }}
+                      packs/${{ needs.build.outputs.pack }}/build/modrinth/*.mrpack
+                      ${{ needs.build.outputs.curseforge == 'true' && format('packs/{0}/build/curseforge/*.zip', needs.build.outputs.pack) || '' }}
+                      ${{ needs.build.outputs.serverpack == 'true' && format('packs/{0}/build/serverpack/*.zip', needs.build.outputs.pack) || '' }}
 
             - name: Publish to Modrinth
               id: modrinth
@@ -114,6 +209,18 @@ jobs:
                   fi
                   if ! task publish:modrinth PACK="$PACK" -- --version "$VERSION" --skip-existing; then
                     echo "::error::Modrinth upload failed, but the GitHub Release already exists. Re-run this job (versions already on Modrinth are skipped), or run 'task build PACK=$PACK VERSION=$VERSION' then 'task publish:modrinth PACK=$PACK -- --version $VERSION' locally. See docs/troubleshooting.md#publish-failed"
+                    exit 1
+                  fi
+
+            # Its own step, run even when Modrinth failed; either failure still fails the job.
+            - name: Publish to CurseForge
+              if: ${{ !cancelled() && steps.ghrelease.outcome == 'success' }}
+              env:
+                  CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  if ! task publish:curseforge PACK="$PACK" -- --version "$VERSION"; then
+                    echo "::error::CurseForge upload failed, but the GitHub Release already exists. Re-run this job: a recorded upload is not repeated. See docs/troubleshooting.md#publish-curseforge-failed"
                     exit 1
                   fi
 
@@ -149,50 +256,3 @@ jobs:
                   jq -n --arg content "$head$notes$tail" '{content: $content, allowed_mentions: {parse: []}}' \
                     | curl --fail-with-body -sS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK" \
                     || echo "::warning::Discord notification failed; the release itself is unaffected."
-
-            - name: Locate CurseForge pack
-              id: curseforge
-              if: ${{ vars.ENABLE_CURSEFORGE == 'true' }}
-              env:
-                  CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-                  CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
-              run: |
-                  project=""
-                  if [ -f "packs/$PACK/pack.json" ]; then
-                    project=$(jq -r '.curseforgeProjectId // ""' "packs/$PACK/pack.json")
-                  fi
-                  # The repository variable names one project, so it only counts while there is one pack.
-                  packs=(packs/*/pakku.json)
-                  if [ -z "$project" ] && [ "${#packs[@]}" -eq 1 ]; then
-                    project="$CURSEFORGE_ID"
-                  fi
-                  if [ -z "$CURSEFORGE_TOKEN" ] || [ -z "$project" ]; then
-                    echo "::notice::Skipping CurseForge upload: set the CURSEFORGE_TOKEN secret and curseforgeProjectId in packs/$PACK/pack.json (with a single pack, the CURSEFORGE_ID variable also works)."
-                    exit 0
-                  fi
-                  if [[ ! "$project" =~ ^[0-9]+$ ]]; then
-                    echo "::error::The CurseForge project id must be a number; see docs/guides/enable-curseforge.md"
-                    exit 1
-                  fi
-                  echo "project=$project" >> "$GITHUB_OUTPUT"
-                  zip=$(ls "packs/$PACK"/build/curseforge/*.zip 2>/dev/null | head -n 1 || true)
-                  if [ -z "$zip" ]; then
-                    echo "::error::ENABLE_CURSEFORGE is true but the build produced no packs/$PACK/build/curseforge/*.zip. The pack needs target: multiplatform; see docs/guides/enable-curseforge.md"
-                    exit 1
-                  fi
-                  echo "zip=$zip" >> "$GITHUB_OUTPUT"
-                  server=$(ls "packs/$PACK"/build/serverpack/*.zip 2>/dev/null | head -n 1 || true)
-                  echo "server=$server" >> "$GITHUB_OUTPUT"
-
-            - name: Upload to CurseForge
-              if: ${{ steps.curseforge.outputs.zip != '' }}
-              uses: Xikaro/upload-curseforge-modpack-action@1.1.1
-              with:
-                  api-token: ${{ secrets.CURSEFORGE_TOKEN }}
-                  project-id: ${{ steps.curseforge.outputs.project }}
-                  modpack-path: ${{ steps.curseforge.outputs.zip }}
-                  modpack-server-path: ${{ steps.curseforge.outputs.server }}
-                  changelog: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
-                  changelog-format: text
-                  display-name: ${{ steps.tag.outputs.title }}
-                  release-type: ${{ steps.kind.outputs.prerelease == 'true' && 'beta' || 'release' }}

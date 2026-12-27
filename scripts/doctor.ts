@@ -15,6 +15,7 @@ import { createModrinthClient, defaultUserAgent, type ModrinthProject } from "./
 import { checkBaseline, DEFAULTS } from "./lib/pack-baseline.ts";
 import { readPackMeta } from "./lib/pack-meta.ts";
 import { listPacks, resolvePack, selectedPack, type Pack } from "./lib/packs.ts";
+import { platformFindings } from "./lib/platforms.ts";
 import { verifySha256 } from "./lib/pakku.ts";
 import { repoRoot } from "./lib/paths.ts";
 import {
@@ -372,6 +373,7 @@ async function packChecks(root: string, pack: Pack, pandora: string): Promise<Fi
     if (lock) {
         const l = lock;
         findings.push(...(await safe("Pandora", () => checkPandora(pandora, pack, l))));
+        findings.push(...(await safe("platforms", () => platformFindings(l))));
     } else findings.push(skipped("Pandora"));
     if (config) {
         const c = config;

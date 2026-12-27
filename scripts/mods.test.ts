@@ -139,3 +139,17 @@ test("a failing fetch after a change is reported", async () => {
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test("-y goes in front of the subcommand", async () => {
+    const dir = fixture();
+    const calls: string[][] = [];
+    try {
+        await changeMods(dir, "add", ["-y", "x"], {
+            pakku: async (args) => (calls.push(args), res(0)),
+            log: () => {},
+        });
+        assert.deepEqual(calls[0], ["-y", "add", "x"]);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

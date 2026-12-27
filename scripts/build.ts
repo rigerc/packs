@@ -3,6 +3,7 @@ import { readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
+import { checkExports } from "./lib/exports.ts";
 import { assertWebServerOff } from "./lib/pack-baseline.ts";
 import { pakku } from "./lib/pakku.ts";
 import { selectedPack, stripPackPrefix } from "./lib/packs.ts";
@@ -174,8 +175,9 @@ if (import.meta.main) {
         }
         const serverpack = process.env.SERVERPACK === "true";
         console.log(`Building ${id} ${version}${serverpack ? " (with serverpack)" : ""}`);
-        const out = await build({ dir, version, serverpack });
-        console.log(`mrpack: ${out.mrpack}`);
-        if (out.serverpack) console.log(`serverpack: ${out.serverpack}`);
+        await build({ dir, version, serverpack });
+        for (const r of checkExports({ dir, version, serverpack })) {
+            console.log(`${r.kind}: ${r.file} (${r.mods} mods, checked)`);
+        }
     });
 }

@@ -15,7 +15,7 @@ A repository holds one or more packs, each in `packs/<id>/`. A pack is complete:
 
 ## Target
 
-`pakku-lock.json` has a `target`: `modrinth` (default here), `curseforge` or `multiplatform`. With `modrinth`, `task build` produces a `.mrpack`. CurseForge is off by default; see [enable-curseforge](guides/enable-curseforge.md).
+`pakku-lock.json` has a `target`: `multiplatform` (default here), `modrinth` or `curseforge`. A multiplatform pack builds a `.mrpack` and a CurseForge zip from the same lock, and changing its mods needs a CurseForge API key. Building does not. See [enable-curseforge](guides/enable-curseforge.md).
 
 ## Sides
 

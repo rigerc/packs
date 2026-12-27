@@ -22,12 +22,13 @@ export type VersionInput = {
     fileName: string;
 };
 
+/** The release channel of a version, the same on both platforms. */
+export function releaseType(version: string): "alpha" | "beta" | "release" {
+    if (version.split("-").slice(1).join("-").startsWith("alpha")) return "alpha";
+    return isPrerelease(version) ? "beta" : "release";
+}
+
 export function buildVersionPayload(i: VersionInput): Record<string, unknown> {
-    const versionType = i.version.split("-").slice(1).join("-").startsWith("alpha")
-        ? "alpha"
-        : isPrerelease(i.version)
-          ? "beta"
-          : "release";
     return {
         project_id: i.projectId,
         name: i.name,
@@ -35,7 +36,7 @@ export function buildVersionPayload(i: VersionInput): Record<string, unknown> {
         changelog: i.changelog,
         dependencies: [],
         game_versions: [i.gameVersion],
-        version_type: versionType,
+        version_type: releaseType(i.version),
         loaders: [i.loader],
         featured: false,
         status: "listed",
@@ -44,7 +45,7 @@ export function buildVersionPayload(i: VersionInput): Record<string, unknown> {
     };
 }
 
-function notice(msg: string): void {
+export function notice(msg: string): void {
     console.log(process.env["GITHUB_ACTIONS"] === "true" ? `::notice::${msg}` : msg);
 }
 

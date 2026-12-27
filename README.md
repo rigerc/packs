@@ -8,7 +8,7 @@ BastionPack is derived from [PanPack](https://github.com/ThePansmith/PanPack) by
 
 ## Features
 
-- **Modrinth first**: `task build` produces a `.mrpack`; `task release PACK=<id> -- x.y.z` tags and CI publishes (GitHub Release, Modrinth, optional Discord). CurseForge is supported but off by default.
+- **Modrinth first**: `task build` produces a checked `.mrpack`, CurseForge zip and optional server pack; `task release PACK=<id> -- x.y.z` tags and CI publishes (GitHub Release, Modrinth, CurseForge, optional Discord). A platform is published only once configured.
 - **Several packs**: each pack is complete, has its own version, changelog and server world, and `task packs:new` creates one from another.
 - **One source of truth**: for each pack, the client and the server are built from the same `pakku-lock.json`, so their mod lists cannot diverge.
 - **One command per action**: `task --list` shows everything: setup, new pack, add a mod, check, build, run a server, release.
