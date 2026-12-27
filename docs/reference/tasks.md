@@ -22,7 +22,7 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 | `task packs:new -- <id>` | Create a pack from another. Flags: `--from <id>` (default `bastionpack`), `--name N`, `--author A`, `--creators NICKS`, `--description D`.          |
 | `task doctor`            | pack: diagnose tools, `pakku.jar`, mod sides, duplicate overrides. `ALL=true` checks every pack. Each finding links to the docs.                    |
 | `task hooks:install`     | Enable the repo git hooks (`.githooks`).                                                                                                            |
-| `task pandora:link`      | pack: create or update the Pandora instance `<id>-dev`, linked to the pack folder. Safe to repeat.                                                  |
+| `task pandora:link`      | pack: create or update the Pandora instance `<id>-dev`, linked to the pack folder. A new one gets 8 GB of memory and ZGC. Safe to repeat.           |
 | `task play`              | pack: fetch mods, update the instance and start it. `PANDORA_BIN` and `PANDORA_DIR` override the [defaults](../troubleshooting.md#pandora).         |
 
 ## Mods

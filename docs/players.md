@@ -10,7 +10,13 @@ Use this when you want to play the pack or join its server, and you do not need 
 - **Prism Launcher**: Add instance, Import from Modrinth (search the pack), or Import and pick a downloaded `.mrpack`.
 - If the pack is not approved on Modrinth yet, download the `.mrpack` from the GitHub Releases page (one release per pack and version, titled `<name> x.y.z`) and import that file in Prism or the Modrinth App.
 
-Give the game at least 4 GB of RAM (6 GB for bigger packs). The launchers bring their own Java 21.
+Give the game 8 GB of memory if your PC has 16 GB or more, otherwise 4 to 6 GB. The launchers bring their own Java 21.
+
+With 8 GB, also add these Java arguments in the instance's settings. They prevent stutters, and Distant Horizons no longer warns about the garbage collector:
+
+```text
+-XX:+UseZGC -XX:+ZGenerational
+```
 
 ## Install a shared world
 

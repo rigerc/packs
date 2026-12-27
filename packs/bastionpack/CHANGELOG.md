@@ -6,11 +6,11 @@ All notable changes to this modpack are documented here. The format follows [Kee
 
 ### Added
 
-- `task play` and `task pandora:link` run the pack in PandoraLauncher from the repository, linked to the pack folder.
+- `task play` and `task pandora:link` run the pack in PandoraLauncher from the repository, linked to the pack folder, with 8 GB of memory and the ZGC garbage collector.
 - Guide for shipping default game options, and `task doctor` checks for them.
 - KubeJS's local web server is off; `task build` refuses a file that enables it or holds its token.
 - Default Options: a new install starts with GUI scale 3, 60% master volume, auto-jump off, and without the tutorial, the multiplayer warning and the accessibility screen. Options a player already has are never overwritten.
-- Distant Horizons and Turbo for Distant Horizons (DHTurbo): terrain is visible far beyond the render distance.
+- Distant Horizons and Turbo for Distant Horizons (DHTurbo): terrain is visible far beyond the render distance. Distant Horizons' own update check is off, because the pack decides the version.
 - `task world:pregen` makes a pregenerated single-player world, with its Distant Horizons terrain, to play in the launcher or to share.
 - The pack also builds a CurseForge zip: every mod is linked on Modrinth and CurseForge.
 

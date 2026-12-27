@@ -60,13 +60,15 @@ test("data folder: PANDORA_DIR, else the platform default", () => {
     assert.equal(pandoraDir({ APPDATA: xdg }, "win32", home), join(xdg, "PandoraLauncher"));
 });
 
-test("a new instance is linked to the pack, with file syncing off", () => {
+test("a new instance is linked to the pack, with file syncing off and ZGC with 8 GB", () => {
     assert.equal(linkInstance({ pandora, pack, lock }).change, "created");
     assert.deepEqual(info(), {
         minecraft_version: "1.21.1",
         loader: "neoforge",
         preferred_loader_version: "21.1.264",
         disable_file_syncing: true,
+        memory: { enabled: true, min: 512, max: 8192 },
+        jvm_flags: { enabled: true, flags: "-XX:+UseZGC -XX:+ZGenerational" },
     });
     assert.ok(lstatSync(join(instance, ".minecraft")).isSymbolicLink());
     assert.equal(realpathSync(join(instance, ".minecraft")), realpathSync(pack.dir));
@@ -85,7 +87,12 @@ test("a loader bump updates the versions and keeps the user's fields", () => {
     linkInstance({ pandora, pack, lock });
     writeFileSync(
         join(instance, "info_v1.json"),
-        JSON.stringify({ ...info(), disable_file_syncing: false, memory: { max: 6144 } }),
+        JSON.stringify({
+            ...info(),
+            disable_file_syncing: false,
+            memory: { enabled: true, min: 512, max: 6144 },
+            jvm_flags: undefined,
+        }),
     );
     const bumped = { ...lock, loaders: { neoforge: "21.1.999" } };
     assert.equal(linkInstance({ pandora, pack, lock: bumped }).change, "updated");
@@ -94,7 +101,7 @@ test("a loader bump updates the versions and keeps the user's fields", () => {
         loader: "neoforge",
         preferred_loader_version: "21.1.999",
         disable_file_syncing: false,
-        memory: { max: 6144 },
+        memory: { enabled: true, min: 512, max: 6144 },
     });
 });
 

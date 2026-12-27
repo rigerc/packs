@@ -24,6 +24,14 @@ import { repoRoot } from "./lib/paths.ts";
 const DOCS = "docs/troubleshooting.md";
 /** Longer than Pandora's 100 ms file watch, so an open launcher knows the instance it is asked to run. */
 const RELOAD_MS = 1000;
+/**
+ * For a new instance only, so later changes in Pandora stay. Distant Horizons recommends a concurrent
+ * collector, and ZGC needs room to work in.
+ */
+const JAVA_SETTINGS = {
+    memory: { enabled: true, min: 512, max: 8192 },
+    jvm_flags: { enabled: true, flags: "-XX:+UseZGC -XX:+ZGenerational" },
+};
 /** A launcher that hands over or fails does so well within this. */
 const SETTLE_MS = 3000;
 
@@ -130,7 +138,7 @@ export function linkInstance(o: { pandora: string; pack: Pack; lock: PakkuLock }
     const link = (instance: string) =>
         symlinkSync(target, join(instance, ".minecraft"), "junction");
     // Options synced from other instances must not leak into the pack.
-    const fresh = { ...versions, disable_file_syncing: true };
+    const fresh = { ...versions, disable_file_syncing: true, ...JAVA_SETTINGS };
 
     if (!lstatSync(dir, { throwIfNoEntry: false })) {
         const instances = join(o.pandora, "instances");
