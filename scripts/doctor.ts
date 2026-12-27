@@ -14,6 +14,7 @@ import {
 import { createModrinthClient, defaultUserAgent, type ModrinthProject } from "./lib/modrinth.ts";
 import { readPackMeta } from "./lib/pack-meta.ts";
 import { listPacks, resolvePack, selectedPack, type Pack } from "./lib/packs.ts";
+import { platformFindings } from "./lib/platforms.ts";
 import { verifySha256 } from "./lib/pakku.ts";
 import { repoRoot } from "./lib/paths.ts";
 import { checkInstanceLayout, mmcPackMatches } from "./prism.ts";
@@ -291,6 +292,7 @@ async function packChecks(root: string, pack: Pack): Promise<Finding[]> {
     if (lock) {
         const l = lock;
         findings.push(...(await safe("Prism", () => [prismCheck(pack.dir, l)])));
+        findings.push(...(await safe("platforms", () => platformFindings(l))));
     } else findings.push(skipped("Prism"));
     if (config) {
         const c = config;

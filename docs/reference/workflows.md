@@ -17,11 +17,17 @@ A pack is listed when files under `packs/<id>/` changed (compared with the pull 
 
 ## release.yml
 
-Runs on a tag `<id>/x.y.z`, such as `bastionpack/1.2.0` (created by `task release`). It fails if `packs/<id>` does not exist. Otherwise it builds that pack with that version, runs the smoke test, creates a GitHub Release titled `<name> x.y.z` with the `.mrpack` and notes (the pack's changelog section plus the mod diff; `-alpha`/`-beta` versions are pre-releases), then optionally publishes.
+Runs on a tag `<id>/x.y.z`, such as `bastionpack/1.2.0` (created by `task release`). It fails if `packs/<id>` does not exist. Three jobs:
+
+1. `build`: builds and checks the exports of that pack and version.
+2. `smoke`: two parallel jobs boot a server from the `.mrpack` and from the CurseForge zip. The second skips itself without `CURSEFORGE_API_KEY`.
+3. `release`: creates a GitHub Release titled `<name> x.y.z` with the `.mrpack`, the CurseForge zip, the server pack if built, and notes (the pack's changelog section plus the mod diff; `-alpha`/`-beta` versions are pre-releases). Then it publishes to each configured platform in its own step: one failing does not stop the other, and the job ends red.
+
+The CurseForge file id is stored as an asset of the GitHub Release, so re-running does not upload twice ([details](../troubleshooting.md#curseforge-upload-unrecorded)).
 
 ## mod-updates.yml
 
-Weekly (Monday) and on manual dispatch, once per pack. Runs `pakku update`, stops if that pack's lock is unchanged, otherwise builds, smoke-tests and opens or updates one PR from `bot/mod-updates-<id>` with the diff and the smoke result. Nothing is auto-merged.
+Weekly (Monday) and on manual dispatch, once per pack. A pack that targets CurseForge is skipped with a notice without `CURSEFORGE_API_KEY`. Runs `task mods:update`, stops if that pack's lock is unchanged, otherwise builds, smoke-tests and opens or updates one PR from `bot/mod-updates-<id>` with the diff and the smoke result. Nothing is auto-merged.
 
 PRs opened with `GITHUB_TOKEN` do not trigger other workflows, which is why the test runs inside this workflow. Setting `BOT_TOKEN` makes normal CI run on the PR too.
 
@@ -29,17 +35,16 @@ PRs opened with `GITHUB_TOKEN` do not trigger other workflows, which is why the 
 
 Set in the repo under Settings, Secrets and variables, Actions.
 
-| Name                | Kind             | Needed for                                                               |
-| ------------------- | ---------------- | ------------------------------------------------------------------------ |
-| `MODRINTH_TOKEN`    | secret           | Modrinth upload. Missing: skipped with a notice.                         |
-| `DISCORD_WEBHOOK`   | secret, optional | Release announcement. Missing: skipped.                                  |
-| `BOT_TOKEN`         | secret, optional | Lets the update PRs trigger CI.                                          |
-| `BUILD_SERVERPACK`  | variable         | `true` also builds the server zip, for every pack.                       |
-| `ENABLE_CURSEFORGE` | variable         | `true` enables the CurseForge upload.                                    |
-| `CURSEFORGE_TOKEN`  | secret           | CurseForge upload.                                                       |
-| `CURSEFORGE_ID`     | variable         | CurseForge project id, used only while the repository has a single pack. |
+| Name                 | Kind             | Needed for                                                                |
+| -------------------- | ---------------- | ------------------------------------------------------------------------- |
+| `MODRINTH_TOKEN`     | secret           | Modrinth upload. Missing: skipped with a notice.                          |
+| `CURSEFORGE_TOKEN`   | secret           | CurseForge upload. Missing: skipped with a notice.                        |
+| `CURSEFORGE_API_KEY` | secret           | Updating mods on CurseForge and the CurseForge smoke test. CI needs none. |
+| `DISCORD_WEBHOOK`    | secret, optional | Release announcement. Missing: skipped.                                   |
+| `BOT_TOKEN`          | secret, optional | Lets the update PRs trigger CI.                                           |
+| `BUILD_SERVERPACK`   | variable         | `true` also builds the server zip, for every pack.                        |
 
-Project IDs are per pack, in `packs/<id>/pack.json`: `modrinthProjectId` (empty: the Modrinth upload is skipped) and `curseforgeProjectId` (takes precedence over `CURSEFORGE_ID`).
+Project IDs are per pack, in `packs/<id>/pack.json`: `modrinthProjectId` and `curseforgeProjectId`. An empty one skips that platform.
 
 Dependabot (`.github/dependabot.yml`) also opens one weekly PR with all updates to GitHub Actions, npm dev dependencies and the pinned Docker images in `server/compose.yaml`.
 

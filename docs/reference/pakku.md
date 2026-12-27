@@ -29,20 +29,25 @@ Prefer the `task` wrappers (`task mods:add` etc.). Call Pakku directly with `jav
 
 ## Behaviors that matter
 
-- In multiplatform packs, a project missing on the current platform is included as an override if redistributable, otherwise dropped.
+- In multiplatform packs, a project missing on the current platform is included as an override if redistributable, otherwise dropped. Both exit 0; `task build` checks the result.
+- `set -t multiplatform` does not link mods already in the lock; `task mods:link` adds each again. That can pick a newer version, which the task reports.
+- Without a CurseForge API key, adding and updating skip CurseForge. Exporting and fetching linked mods needs no key.
+- The key is `CURSEFORGE_API_KEY`, else the one in `~/.pakku/credentials`.
+- `SERVER` mods are left out of the CurseForge zip unless `export_server_side_projects_to_client` is true.
 - Side detection comes from Modrinth metadata and can be wrong.
 
 ## Known issues and mitigations
 
-| Issue | Problem                                                                              | What the template does                                                     |
-| ----- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| #131  | Modrinth side detection was wrong (Create became `SERVER`). Fixed in 1.6.0.          | `task doctor` still cross-checks sides against Modrinth.                   |
-| #157  | GitHub-hosted mods were dropped from exports without a prior fetch. Fixed in 1.6.0.  | `task build` still runs `pakku fetch` before exporting.                    |
-| #141  | `!` exclusions in side override lists do not apply to paths included by `overrides`. | List side-specific folders fully per side.                                 |
-| #120  | Same path in `overrides` and `.pakku/server-overrides/` picks an arbitrary winner.   | `task doctor` warns.                                                       |
-| #142  | No regeneration for lock merge conflicts.                                            | [lockfile-merge-conflict](../guides/lockfile-merge-conflict.md).           |
-| #150  | No "export only Modrinth" flag.                                                      | Target `modrinth`, so only the `.mrpack` and optional server zip are made. |
-| -     | `pakku fork` (new in 1.6.0) produces packs that PandoraLauncher refuses to import.   | Not used.                                                                  |
+| Issue | Problem                                                                              | What the template does                                           |
+| ----- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| #131  | Modrinth side detection was wrong (Create became `SERVER`). Fixed in 1.6.0.          | `task doctor` still cross-checks sides against Modrinth.         |
+| #157  | GitHub-hosted mods were dropped from exports without a prior fetch. Fixed in 1.6.0.  | `task build` still runs `pakku fetch` before exporting.          |
+| #141  | `!` exclusions in side override lists do not apply to paths included by `overrides`. | List side-specific folders fully per side.                       |
+| #120  | Same path in `overrides` and `.pakku/server-overrides/` picks an arbitrary winner.   | `task doctor` warns.                                             |
+| -     | Some eight-digit CurseForge file ids get a wrong download address in the lock.       | `task doctor` warns; the CurseForge zip uses ids.                |
+| #142  | No regeneration for lock merge conflicts.                                            | [lockfile-merge-conflict](../guides/lockfile-merge-conflict.md). |
+| #150  | No "export only Modrinth" flag.                                                      | `task build` makes and checks both.                              |
+| -     | `pakku fork` (new in 1.6.0) produces packs that PandoraLauncher refuses to import.   | Not used.                                                        |
 
 ## Verify it worked
 

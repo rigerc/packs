@@ -26,13 +26,13 @@ Guide for AI coding agents (and humans) working in this repository. BastionPack 
 
 Run `task --list` for the live list. Details: `docs/reference/tasks.md`.
 
-`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `setup:prism`, `prism:sync`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `release`, `publish:modrinth`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
+`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `setup:prism`, `prism:sync`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `mods:link`, `release`, `publish:modrinth`, `publish:curseforge`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
 
 Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pack; otherwise they stop. `task doctor ALL=true` checks every pack. Pack IDs are permanent (release tags, world volumes and links use them).
 
 ## Rules
 
-1. Never edit `pakku-lock.json` by hand. Use `task mods:add`, `task mods:rm`, `task mods:update`.
+1. Never edit `pakku-lock.json` by hand. Use `task mods:add`, `task mods:rm`, `task mods:update`, `task mods:link`.
 2. Use `task` commands, not raw `java -jar pakku.jar`, unless a doc says otherwise. Spawn processes from scripts through `run()` in `scripts/lib/exec.ts`.
 3. Before claiming a change is done, run `task check`, `task test` and `task build PACK=<id>` for each changed pack, and read the output. `task fix` applies formatting (oxfmt formats Markdown too).
 4. After adding or changing a mod, run `task doctor PACK=<id>` and fix any side mismatch in the pack's `pakku.json` (`docs/guides/wrong-mod-side.md`).

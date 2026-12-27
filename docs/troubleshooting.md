@@ -160,6 +160,35 @@ Each entry is symptom, cause, fix.
 - Cause: unknown slug, no version for Minecraft 1.21.1 + NeoForge, or a dependency problem.
 - Fix: read the Pakku output above the error and check the slug with `task mods:find`. If the lock changed, review the printed diff; undo with `git checkout pakku-lock.json pakku.json` in the pack folder.
 
+### CurseForge key missing
+
+- Symptom: `This pack also targets CurseForge, but there is no CurseForge API key` from `mods:add`, `mods:link` or `mods:update`.
+- Cause: without a key Pakku skips CurseForge silently, so the two platforms would drift apart.
+- Fix: get a key at https://console.curseforge.com/ and put `CURSEFORGE_API_KEY` in `.env`, or store it once with `java -jar pakku.jar credentials set --cf-api-key <key>`. The task only looks for the stored credentials file, it does not read it: a file that holds only a GitHub token passes this check, so read the "one platform only" list after adding.
+
+### Mods link target
+
+- Symptom: `Nothing to link: this pack targets modrinth only`.
+- Fix: [enable CurseForge](guides/enable-curseforge.md) first.
+
+### Mod not linked
+
+- Symptom: `task doctor` says `<mod>: not linked on curseforge` (or `modrinth`), or `mods:add` lists it under "Found on one platform only".
+- Cause: the slug differs between the platforms, or the mod is not published there.
+- Fix: `task mods:link -- <modrinth-slug>=<curseforge-slug>`. If it is not there at all, see [mod not on a platform](guides/mod-not-on-modrinth.md).
+
+### Platform files differ
+
+- Symptom: `task doctor` says the Modrinth and CurseForge files of a mod differ (KubeJS does: same name, different bytes).
+- Cause: the author uploaded separate builds, or the two slugs are not the same mod.
+- Fix: check on both sites that it is the same mod and version. If it is, nothing needs doing.
+
+### CurseForge download address
+
+- Symptom: `task doctor` says Pakku stored a wrong CurseForge download address.
+- Cause: Pakku 1.6.0 splits some eight-digit file ids wrongly in the address it writes to the lock.
+- Fix: nothing. The CurseForge zip lists ids, not addresses, and the `.mrpack` uses Modrinth. Do not edit the lock.
+
 ### Stale config project
 
 - Symptom: `pakku.json projects."x" matches no mod in pakku-lock.json`.
@@ -197,6 +226,17 @@ Each entry is symptom, cause, fix.
 - Symptom: `pakku … failed` during build, or `pakku export finished but produced no .mrpack`.
 - Cause: Pakku could not fetch or export (bad `pakku.json`, missing files, network). `task build` runs `pakku fetch` first, because export silently drops GitHub-hosted mods whose jars were never downloaded.
 - Fix: read the Pakku output above the error, run `task doctor`, then `task build`.
+
+### Export check failed
+
+- Symptom: `Export check found N problem(s)` at the end of `task build`.
+- Cause, by message:
+    - `... is bundled as a jar without an entry in pack.json "bundled.<platform>"`: the mod is not linked on that platform ([mod not linked](#mod-not-linked)), or someone's jar sits in an override folder. Publishing it redistributes the mod.
+    - `<mod> is missing`: Pakku dropped it, for example a mod that is not on the platform and not marked redistributable.
+    - `<mod> must not be included`: it has `"export": false` or the wrong side.
+    - `... version is ..., expected ...`: stale files in `build/`.
+    - `not redistributable, but pack.json has "publishServerPack": true`.
+- Fix: link the mod, or, if its license allows bundling, add it to `bundled` in `packs/<id>/pack.json` with the reason ([configuration](reference/configuration.md#packjson)). Jars you commit under `packs/<id>/.pakku/*overrides/mods/` pass. Do not publish the files of a failed build.
 
 ### Version detect
 
@@ -331,6 +371,59 @@ Each entry is symptom, cause, fix.
 - Symptom: `Modrinth request failed (HTTP 4xx)`.
 - Cause: wrong project slug/id or bad parameters.
 - Fix: for publishing check `modrinthProjectId` in `packs/<id>/pack.json` (the id, not the slug); for `task mods:find` check the query.
+
+## Publishing to CurseForge
+
+### Publish CurseForge failed
+
+- Symptom: the release workflow says "CurseForge upload failed, but the GitHub Release already exists".
+- Fix: read the error above it, then re-run the job. A recorded upload is not repeated.
+
+### Publish CurseForge zip missing
+
+- Symptom: `Expected one .zip in .../build/curseforge` (or `serverpack`), or `has no usable manifest.json`.
+- Cause: nothing built, or the pack does not target CurseForge; with `publishServerPack`, the build lacked `SERVERPACK=true`.
+- Fix: [enable CurseForge](guides/enable-curseforge.md), then `task build VERSION=x.y.z`.
+
+### CurseForge project ID
+
+- Symptom: `curseforgeProjectId must be a number`.
+- Fix: put the numeric Project ID from the project page in `packs/<id>/pack.json`, not the slug.
+
+### CurseForge auth
+
+- Symptom: `CurseForge request failed (HTTP 401)` or `(HTTP 403)`.
+- Fix: create a new upload token at https://authors.curseforge.com/ (API tokens), set `CURSEFORGE_TOKEN`, and check that the account may upload to the project. It is not the API key used for adding mods.
+
+### CurseForge unreachable
+
+- Symptom: `Can't reach CurseForge`.
+- Fix: check your connection and retry. If it happened during an upload, see [upload unrecorded](#curseforge-upload-unrecorded).
+
+### CurseForge request failed
+
+- Symptom: `CurseForge request failed (HTTP ...)` or `returned an unreadable response`.
+- Fix: the message carries CurseForge's explanation. Fix that, or retry later.
+
+### CurseForge game version
+
+- Symptom: `CurseForge has N game versions named ...`.
+- Cause: CurseForge does not list this Minecraft version or loader yet, or changed its version types.
+- Fix: nothing was uploaded. Upload the zip by hand on the project page and report the message as a bug.
+
+### CurseForge release record
+
+- Symptom: `Cannot read the GitHub Release <tag>` (or `write to`).
+- Cause: the upload is recorded on the GitHub Release, so it must exist and `gh` must be signed in (`GH_TOKEN` in CI).
+- Fix: check `gh auth status` and that the release of that tag exists.
+
+### CurseForge upload unrecorded
+
+- Symptom: `An earlier upload did not record its result`, `Uploaded CurseForge file N, but could not record it`, or `returned no file id`.
+- Cause: an upload was started and its outcome is unknown. CurseForge offers no way to list a project's files through the upload API, so only you can tell. The release holds `curseforge-<project>-client.claim.json` (made before uploading) and, on success, `curseforge-<project>-client.json` with the file id; the server pack uses `-server`.
+- Fix: look at the project's Files page on CurseForge, then either
+    - the file is there: add the release asset `curseforge-<project>-client.json` containing `{"fileId": <id>}` (`gh release upload <tag> <file>`), or
+    - it is not: delete the claim (`gh release delete-asset <tag> curseforge-<project>-client.claim.json`), and re-run.
 
 ## GitHub Actions
 

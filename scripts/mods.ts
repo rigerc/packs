@@ -1,26 +1,28 @@
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
+import { linkMods, unlinkedReport } from "./lib/link.ts";
 import { readLock } from "./lib/lock.ts";
 import { createModrinthClient, defaultUserAgent, formatSearchTable } from "./lib/modrinth.ts";
 import type { RunResult } from "./lib/exec.ts";
 import { pakku } from "./lib/pakku.ts";
 import { selectedPack } from "./lib/packs.ts";
+import { requireCurseForgeKey } from "./lib/platforms.ts";
 import { repoRoot } from "./lib/paths.ts";
 
 const USAGE_DOCS = "docs/troubleshooting.md#mods-usage";
 
-export type ModsCommand = { cmd: "find" | "add" | "rm" | "update"; rest: string[] };
+export type ModsCommand = { cmd: "find" | "add" | "rm" | "update" | "link"; rest: string[] };
 
 export function parseModsArgs(argv: string[]): ModsCommand {
     const [cmd, ...rest] = argv;
-    if (cmd !== "find" && cmd !== "add" && cmd !== "rm" && cmd !== "update") {
+    if (cmd !== "find" && cmd !== "add" && cmd !== "rm" && cmd !== "update" && cmd !== "link") {
         throw new BastionError(`Unknown mods command: ${cmd ?? "(none)"}`, {
-            hint: "use task mods:find|mods:add|mods:rm|mods:update",
+            hint: "use task mods:find|mods:add|mods:rm|mods:update|mods:link",
             docs: USAGE_DOCS,
         });
     }
-    if (cmd !== "update" && rest.length === 0) {
+    if (cmd !== "update" && cmd !== "link" && rest.length === 0) {
         throw new BastionError(`mods:${cmd} needs at least one argument`, {
             hint: `e.g. task mods:${cmd} -- <${cmd === "find" ? "query" : "slug"}>`,
             docs: USAGE_DOCS,
@@ -54,6 +56,7 @@ async function find(root: string, dir: string, query: string): Promise<void> {
 export type ChangeDeps = {
     pakku: (args: string[], opts?: { inherit?: boolean }) => Promise<RunResult>;
     log: (line: string) => void;
+    env?: NodeJS.ProcessEnv;
 };
 
 export async function changeMods(
@@ -65,12 +68,17 @@ export async function changeMods(
         log: console.log,
     },
 ): Promise<void> {
-    readLock(dir); // validates the lock exists and is well-formed
+    const { target } = readLock(dir); // also validates the lock exists and is well-formed
+    if (cmd !== "rm") requireCurseForgeKey(target, deps.env);
     const lockPath = join(dir, "pakku-lock.json");
     const before = join(dir, "build", ".lock-before.json");
     mkdirSync(dirname(before), { recursive: true });
     copyFileSync(lockPath, before);
-    const args = cmd === "update" ? ["update", ...(rest.length ? rest : ["-a"])] : [cmd, ...rest];
+    // Pakku takes -y before the subcommand.
+    const yes = rest.some((a) => a === "-y" || a === "--yes");
+    const names = rest.filter((a) => a !== "-y" && a !== "--yes");
+    const sub = cmd === "update" ? ["update", ...(names.length ? names : ["-a"])] : [cmd, ...names];
+    const args = yes ? ["-y", ...sub] : sub;
     try {
         const r = await deps.pakku(args, { inherit: true });
         const changed = readFileSync(lockPath, "utf8") !== readFileSync(before, "utf8");
@@ -88,6 +96,7 @@ export async function changeMods(
             });
         }
         deps.log(d.stdout.trim() || "No changes to the lock.");
+        if (cmd !== "rm") for (const line of unlinkedReport(readLock(dir))) deps.log(line);
         if (r.code !== 0) {
             throw new BastionError(
                 `pakku ${args.join(" ")} failed (exit ${r.code}) after changing the lock`,
@@ -108,6 +117,11 @@ if (import.meta.main) {
         const root = repoRoot();
         const { dir } = selectedPack(root);
         if (cmd === "find") await find(root, dir, rest.join(" "));
-        else await changeMods(dir, cmd, rest);
+        else if (cmd === "link") {
+            await linkMods(dir, rest, {
+                pakku: (args) => pakku(args, { cwd: dir }),
+                log: console.log,
+            });
+        } else await changeMods(dir, cmd, rest);
     });
 }
