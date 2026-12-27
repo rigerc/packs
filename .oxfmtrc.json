@@ -1,17 +1,17 @@
 {
     "tabWidth": 4,
     "ignorePatterns": [
-        "pakku-lock.json",
-        "config/**",
-        "defaultconfigs/**",
-        "kubejs/config/**",
-        "kubejs/probe/**",
-        ".probe/**",
+        "packs/*/pakku-lock.json",
+        "packs/*/config/**",
+        "packs/*/defaultconfigs/**",
+        "packs/*/kubejs/config/**",
+        "packs/*/kubejs/probe/**",
+        "**/.probe/**",
         "docs/superpowers/**",
         ".superpowers/**",
         "pnpm-lock.yaml",
-        "pakku.json",
-        ".pakku/**",
+        "packs/*/pakku.json",
+        "packs/*/.pakku/**",
         "LICENSE.md"
     ]
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
     attempt,
+    curseForgeSkipReason,
     failureContext,
     isReadyLine,
     isTransientInstallerError,
@@ -106,4 +107,40 @@ test("attempt does not mask the outcome when docker rm throws", async () => {
         dock,
     );
     assert.deepEqual(r, { ok: true });
+});
+
+test("the CurseForge boot passes the zip and slug, and keeps the key out of the arguments", async () => {
+    let run: string[] = [];
+    const dock = async (args: string[]) => {
+        if (args[0] === "run") run = args;
+        if (args[0] === "logs") return { ...okRes, stdout: 'Done (1.0s)! For help, type "help"' };
+        return okRes;
+    };
+    await attempt(
+        {
+            mrpack: "x.zip",
+            image: "img",
+            deadline: Date.now() + 1000,
+            curseforge: { slug: "p", excludeMods: ["1", "2"], excludeFiles: ["mods/a.jar"] },
+        },
+        dock,
+    );
+    for (const value of [
+        "TYPE=AUTO_CURSEFORGE",
+        "CF_MODPACK_ZIP=/modpacks/x.zip",
+        "CF_SLUG=p",
+        "CF_EXCLUDE_MODS=1,2",
+        "CF_OVERRIDES_EXCLUSIONS=mods/a.jar",
+        "CF_API_KEY",
+    ]) {
+        assert.ok(run.includes(value), value);
+    }
+    assert.ok(!run.includes("TYPE=MODRINTH"));
+});
+
+test("the CurseForge boot is skipped without a key or a CurseForge target", () => {
+    assert.match(curseForgeSkipReason("multiplatform", undefined)!, /CURSEFORGE_API_KEY/);
+    assert.match(curseForgeSkipReason("multiplatform", " ")!, /CURSEFORGE_API_KEY/);
+    assert.match(curseForgeSkipReason("modrinth", "k")!, /Modrinth only/);
+    assert.equal(curseForgeSkipReason("multiplatform", "k"), undefined);
 });

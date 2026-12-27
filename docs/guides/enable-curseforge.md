@@ -1,27 +1,32 @@
 # Enable CurseForge
 
-Use this when you also want to publish to CurseForge. It is off by default, and a Modrinth-only pack never needs a CurseForge key.
+Use this when you also want to publish a pack to CurseForge. `bastionpack`, and packs made from it, already export both platforms; only the project and its token are missing.
 
-> **UNVERIFIED.** CI never exercises this path, and the CurseForge zip contents and the export with a CurseForge API key have not been tested. Treat the steps as a starting point and check the first build by hand.
+> **Partly verified.** A server booted from the CurseForge zip of `bastionpack`. No file has been uploaded to CurseForge with this tooling, and no one has imported the zip in the CurseForge app. Before your first release, import `packs/<id>/build/curseforge/*.zip` there by hand and reach the main menu.
 
 ## Steps
 
-1. Switch the pack to export both platforms:
+1. Get a CurseForge API key (https://console.curseforge.com/, API keys) and put `CURSEFORGE_API_KEY` in `.env`. It is needed to add, link and update mods, not to build.
+2. Only for a Modrinth-only pack: switch the target and link the mods.
 
     ```sh
-    java -jar pakku.jar set -t multiplatform
+    cd packs/<id>
+    java -jar ../../pakku.jar set -t multiplatform
+    task mods:link -- ferrite-core=ferritecore
     ```
 
-    `task build` then also writes `build/curseforge/*.zip`. Mods missing on one platform may produce warnings (see [mod-not-on-modrinth](mod-not-on-modrinth.md)). Mods added from Modrinth have no CurseForge ids: re-add them from CurseForge, or the export skips them. Exporting needs a CurseForge API key; set it with `java -jar pakku.jar credentials set --cf-api-key <key>` (see [pakku reference](../reference/pakku.md)).
+    Pass a `<modrinth-slug>=<curseforge-slug>` pair for every mod whose slug differs; the task lists what is left. Linking adds each mod again, which can pick a newer version: the task reports every change, so review it. Then run `task doctor` for sides and differing files.
 
-    After this switch `pakku-lock.json` reports `multiplatform`; the lock test only checks its shape, so `task test` keeps passing.
+3. `task build PACK=<id>` writes and checks `build/modrinth/*.mrpack` and `build/curseforge/*.zip`. A mod that is only on one platform fails the check ([mod not on a platform](mod-not-on-modrinth.md)).
+4. Create the CurseForge project (a modpack) and an upload token (https://authors.curseforge.com/, API tokens). The token is not the API key.
+5. Put the numeric project id in `curseforgeProjectId` in `packs/<id>/pack.json`. Set the GitHub secrets `CURSEFORGE_TOKEN` and `CURSEFORGE_API_KEY`.
+6. Optional: `"publishServerPack": true` also uploads the server pack as a child of the client file. The API documents child files but not this use, so check the first one on the project page.
+7. Preview with `task publish:curseforge PACK=<id> -- --dry-run`, then release as usual (`task release PACK=<id> -- x.y.z`).
 
-2. Create a CurseForge project and an upload API token (CurseForge for Studios, https://console.curseforge.com/).
-3. In the GitHub repo set secret `CURSEFORGE_TOKEN` and variables `CURSEFORGE_ID` (project id) and `ENABLE_CURSEFORGE` set to `true`. Optional: `BUILD_SERVERPACK` set to `true` also builds the server zip.
-4. Release as usual (`task release -- x.y.z`). Without `ENABLE_CURSEFORGE` the step is skipped.
+## Modrinth only
 
-If the build has no `build/curseforge/*.zip`, the workflow fails with a message pointing here: the target is not `multiplatform`.
+A pack can stay or become Modrinth-only: `java -jar ../../pakku.jar set -t modrinth` in the pack folder. It needs no CurseForge key.
 
 ## Verify it worked
 
-The release workflow's CurseForge step runs and the file appears on the CurseForge project (CurseForge reviews files before listing).
+The release workflow's "Publish to CurseForge" step prints the file id, the GitHub Release has a `curseforge-<project>-client.json` asset, and the file appears on the CurseForge project (CurseForge reviews files before listing them).

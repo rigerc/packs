@@ -1,0 +1,9 @@
+{
+    "modrinthProjectId": "",
+    "curseforgeProjectId": "",
+    "publishServerPack": false,
+    "bundled": {
+        "curseforge": {},
+        "modrinth": {}
+    }
+}

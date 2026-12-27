@@ -1,19 +1,25 @@
 name: CI
 
+# `check` runs the repository-wide checks, `changes` lists the packs this push or PR touched,
+# `pack` builds and smoke-tests each of them. `result` is the one job to require in branch
+# protection: it also passes when no pack changed.
+
 on:
     push:
         branches: [main]
     pull_request:
+    workflow_dispatch:
 
 permissions:
     contents: read
 
 concurrency:
-    group: ci-${{ github.workflow }}-${{ github.ref }}
+    # Pushes and manual runs get their own group: a replaced run would skip that commit's packs.
+    group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    build:
+    check:
         runs-on: ubuntu-latest
         timeout-minutes: 30
         steps:
@@ -26,8 +32,8 @@ jobs:
             - name: Cache Pakku downloads
               uses: actions/cache@v6.1.0
               with:
-                  path: build/.cache
-                  key: pakku-${{ runner.os }}-${{ hashFiles('pakku-lock.json') }}
+                  path: packs/*/build/.cache
+                  key: pakku-${{ runner.os }}-check-${{ hashFiles('packs/*/pakku-lock.json') }}
                   restore-keys: |
                       pakku-${{ runner.os }}-
 
@@ -39,31 +45,112 @@ jobs:
 
             - run: task test
 
-            # Template only (packs no longer have docs/superpowers): a pack fresh from `task init`
-            # must pass its own checks and tests.
-            - name: Initialized pack passes check and test
-              if: ${{ hashFiles('docs/superpowers/**') != '' }}
+            # A pack fresh from `task packs:new` must pass the checks, the tests and the build.
+            - name: New pack passes check, test and build
+              if: ${{ hashFiles('packs/bastionpack/pakku.json') != '' }}
               run: |
-                  pack="$RUNNER_TEMP/pack"
-                  cp -r . "$pack"
-                  cd "$pack"
-                  node scripts/init.ts --name "Self Test Pack" --author ci --description "CI self-test" --modrinth-slug self-test-pack --creators ci_bot --help-link https://example.com/issues
+                  copy="$RUNNER_TEMP/repo"
+                  cp -R . "$copy"
+                  cd "$copy"
+                  task packs:new -- ci-selftest --from bastionpack --name "Self Test Pack" --author ci --description "CI self-test" --creators ci_bot
                   task check
                   task test
+                  task build PACK=ci-selftest
 
-            - run: task build
+    changes:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        outputs:
+            packs: ${{ steps.packs.outputs.packs }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - uses: jdx/mise-action@v5.6.2
+
+            - run: pnpm install --frozen-lockfile
+
+            - name: List changed packs
+              id: packs
+              shell: bash
+              env:
+                  EVENT: ${{ github.event_name }}
+                  PR_BASE: ${{ github.event.pull_request.base.sha }}
+                  PUSH_BEFORE: ${{ github.event.before }}
+              run: |
+                  case "$EVENT" in
+                      pull_request) base="$PR_BASE" ;;
+                      push) base="$PUSH_BEFORE" ;;
+                      *) base="" ;; # manual run: every pack
+                  esac
+                  # A new branch (all zeros) or a force push leaves no usable base: take every pack.
+                  if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+                      json=$(node scripts/packs.ts changed --base "$base" --json)
+                  else
+                      json=$(node scripts/packs.ts list --json)
+                  fi
+                  json=$(jq -ce 'if type == "array" and all(.[]; type == "string" and test("\\A[a-z0-9][a-z0-9-]*\\z")) then . else error("not a list of pack ids") end' <<< "$json")
+                  echo "Packs to build: $json"
+                  echo "packs=$json" >> "$GITHUB_OUTPUT"
+
+    pack:
+        name: pack (${{ matrix.pack }})
+        needs: changes
+        # An empty matrix is an error, so skip the job instead.
+        if: ${{ needs.changes.outputs.packs != '[]' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                pack: ${{ fromJSON(needs.changes.outputs.packs) }}
+        env:
+            PACK: ${{ matrix.pack }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - uses: jdx/mise-action@v5.6.2
+
+            - name: Cache Pakku downloads
+              uses: actions/cache@v6.1.0
+              with:
+                  path: packs/${{ matrix.pack }}/build/.cache
+                  key: pakku-${{ runner.os }}-${{ matrix.pack }}-${{ hashFiles(format('packs/{0}/pakku-lock.json', matrix.pack)) }}
+                  restore-keys: |
+                      pakku-${{ runner.os }}-${{ matrix.pack }}-
+
+            - run: pnpm install --frozen-lockfile
+
+            - run: task setup PACK="$PACK"
+
+            - run: task build PACK="$PACK"
 
             - name: Upload .mrpack
               uses: actions/upload-artifact@v7.0.2
               with:
-                  name: mrpack
-                  path: build/modrinth/*.mrpack
+                  name: mrpack-${{ matrix.pack }}
+                  path: packs/${{ matrix.pack }}/build/modrinth/*.mrpack
                   if-no-files-found: error
 
             - name: Server smoke test
-              run: task server:smoke
+              run: task server:smoke PACK="$PACK"
               timeout-minutes: 20
 
             - name: Build summary
-              if: ${{ !cancelled() && hashFiles('build/modrinth/*.mrpack') != '' }}
+              if: ${{ !cancelled() && hashFiles(format('packs/{0}/build/modrinth/*.mrpack', matrix.pack)) != '' }}
               run: node scripts/summary.ts
+
+    result:
+        name: CI result
+        needs: [check, changes, pack]
+        if: ${{ always() }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Fail when a needed job failed or was cancelled
+              env:
+                  FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+              run: test "$FAILED" = "false"

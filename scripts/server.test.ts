@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { BastionError } from "./lib/errors.ts";
-import { authJvmOpts, parseEnvValue, upPlan, validateAuthServer } from "./server.ts";
+import {
+    authJvmOpts,
+    composeArgs,
+    parseEnvValue,
+    portHolder,
+    upPlan,
+    validateAuthServer,
+} from "./server.ts";
 
 test("local `up` recreates the container and forces a modpack resync", () => {
     const p = upPlan("up", true);
@@ -63,4 +73,44 @@ test("validateAuthServer accepts hostnames and https URLs only", () => {
 test("authJvmOpts is empty without an auth server and an agent flag with one", () => {
     assert.equal(authJvmOpts(""), "");
     assert.equal(authJvmOpts("ely.by"), "-javaagent:/authlib/authlib-injector.jar=ely.by");
+});
+
+test("composeArgs uses one project per pack and adds server/<id>.env after server/.env", () => {
+    const root = mkdtempSync(join(tmpdir(), "server-test-"));
+    try {
+        mkdirSync(join(root, "server"));
+        const env = join(root, "server", ".env");
+        writeFileSync(env, "");
+        assert.deepEqual(composeArgs(root, "tea", ["down"]), [
+            "compose",
+            "-p",
+            "tea",
+            "-f",
+            join(root, "server", "compose.yaml"),
+            "--env-file",
+            env,
+            "down",
+        ]);
+        writeFileSync(join(root, "server", "tea.env"), "");
+        assert.deepEqual(composeArgs(root, "tea", ["down"]).slice(5, -1), [
+            "--env-file",
+            env,
+            "--env-file",
+            join(root, "server", "tea.env"),
+        ]);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test("the last assignment of a key wins, so server/<id>.env overrides server/.env", () => {
+    assert.equal(parseEnvValue("AUTH_SERVER=a.test\nAUTH_SERVER=b.test", "AUTH_SERVER"), "b.test");
+    assert.equal(parseEnvValue("AUTH_SERVER=a.test\nAUTH_SERVER=", "AUTH_SERVER"), "");
+});
+
+test("portHolder names another server on the port, not this pack's own", () => {
+    assert.equal(portHolder("", "tea"), undefined);
+    assert.equal(portHolder("tea\ttea-minecraft-1\n", "tea"), undefined);
+    assert.equal(portHolder("coffee\tcoffee-minecraft-1\n", "tea"), "coffee");
+    assert.equal(portHolder("\tsome-container\n", "tea"), "some-container");
 });

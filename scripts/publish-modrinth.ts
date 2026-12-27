@@ -2,14 +2,15 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { extractSection } from "./lib/changelog.ts";
 import { BastionError, main } from "./lib/errors.ts";
-import { run } from "./lib/exec.ts";
 import { createModrinthClient, defaultUserAgent, type ModrinthClient } from "./lib/modrinth.ts";
 import { readMrpackIndex } from "./lib/mrpack.ts";
+import { readPackMeta } from "./lib/pack-meta.ts";
+import { gitTags, selectedPack, stripPackPrefix } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 import { isPrerelease, isSemver, previousReleaseTag } from "./lib/semver.ts";
 
 const DOCS = "docs/troubleshooting.md";
-const PLACEHOLDER_ID = "<MODRINTH_PROJECT_ID>";
+const PLACEHOLDER_ID = "<modrinthProjectId>";
 
 export type VersionInput = {
     projectId: string;
@@ -21,12 +22,13 @@ export type VersionInput = {
     fileName: string;
 };
 
+/** The release channel of a version, the same on both platforms. */
+export function releaseType(version: string): "alpha" | "beta" | "release" {
+    if (version.split("-").slice(1).join("-").startsWith("alpha")) return "alpha";
+    return isPrerelease(version) ? "beta" : "release";
+}
+
 export function buildVersionPayload(i: VersionInput): Record<string, unknown> {
-    const versionType = i.version.split("-").slice(1).join("-").startsWith("alpha")
-        ? "alpha"
-        : isPrerelease(i.version)
-          ? "beta"
-          : "release";
     return {
         project_id: i.projectId,
         name: i.name,
@@ -34,7 +36,7 @@ export function buildVersionPayload(i: VersionInput): Record<string, unknown> {
         changelog: i.changelog,
         dependencies: [],
         game_versions: [i.gameVersion],
-        version_type: versionType,
+        version_type: releaseType(i.version),
         loaders: [i.loader],
         featured: false,
         status: "listed",
@@ -43,7 +45,7 @@ export function buildVersionPayload(i: VersionInput): Record<string, unknown> {
     };
 }
 
-function notice(msg: string): void {
+export function notice(msg: string): void {
     console.log(process.env["GITHUB_ACTIONS"] === "true" ? `::notice::${msg}` : msg);
 }
 
@@ -75,7 +77,10 @@ export async function publishModrinth(o: {
     log?: (msg: string) => void;
 }): Promise<{ status: "dry-run" | "published" | "skipped"; versionId?: string }> {
     if (!o.dryRun && (!o.token || !o.projectId)) {
-        const missing = [!o.token && "MODRINTH_TOKEN", !o.projectId && "MODRINTH_PROJECT_ID"]
+        const missing = [
+            !o.token && "MODRINTH_TOKEN",
+            !o.projectId && "modrinthProjectId in the pack's pack.json",
+        ]
             .filter(Boolean)
             .join(" and ");
         (o.log ?? notice)(`Skipping Modrinth publish: ${missing} not set`);
@@ -133,7 +138,7 @@ export async function publishModrinth(o: {
         console.log(`Token: ${o.token ? "set (hidden)" : "not set"}`);
         console.log(JSON.stringify(payload, null, 2));
         console.log(`File: ${fileName} (${statSync(o.mrpack).size} bytes)`);
-        if (!o.projectId) console.log("Note: MODRINTH_PROJECT_ID not set; duplicate check skipped");
+        if (!o.projectId) console.log("Note: modrinthProjectId not set; duplicate check skipped");
         return { status: "dry-run" };
     }
     const form = new FormData();
@@ -148,8 +153,8 @@ export async function publishModrinth(o: {
     return { status: "published", versionId: created.id };
 }
 
-export function findMrpack(root: string): string {
-    const dir = join(root, "build", "modrinth");
+export function findMrpack(packDir: string): string {
+    const dir = join(packDir, "build", "modrinth");
     let files: string[] = [];
     try {
         files = readdirSync(dir).filter((f) => f.endsWith(".mrpack"));
@@ -159,10 +164,10 @@ export function findMrpack(root: string): string {
     if (files.length !== 1) {
         throw new BastionError(
             files.length === 0
-                ? "No .mrpack found in build/modrinth"
-                : `Expected one .mrpack in build/modrinth, found ${files.length}: ${files.join(", ")}`,
+                ? `No .mrpack found in ${dir}`
+                : `Expected one .mrpack in ${dir}, found ${files.length}: ${files.join(", ")}`,
             {
-                hint: "run `task build VERSION=x.y.z` (clear build/modrinth first if stale files remain)",
+                hint: "run `task build VERSION=x.y.z` (clear the pack's build/modrinth first if stale files remain)",
                 docs: `${DOCS}#publish-mrpack-missing`,
             },
         );
@@ -197,29 +202,29 @@ function parseArgs(argv: string[]): {
 if (import.meta.main) {
     main(async () => {
         const root = repoRoot();
+        const pack = selectedPack(root);
         const args = parseArgs(process.argv.slice(2));
-        let version = args.version;
+        let version = args.version ? stripPackPrefix(pack.id, args.version) : undefined;
         if (!version) {
-            const r = await run("git", ["tag", "--list"], { cwd: root });
-            version = previousReleaseTag(r.stdout.split(/\r?\n/).filter(Boolean)) ?? undefined;
+            version = previousReleaseTag(await gitTags(root), pack.id) ?? undefined;
             if (!version) {
-                throw new BastionError("No version given and no release tag found", {
+                throw new BastionError(`No version given and no release tag found for ${pack.id}`, {
                     hint: "pass --version x.y.z",
                     docs: `${DOCS}#publish-usage`,
                 });
             }
         }
         const token = process.env["MODRINTH_TOKEN"]?.trim() || undefined;
-        const projectId = (process.env["MODRINTH_PROJECT_ID"] ?? "").trim();
+        const projectId = readPackMeta(pack.dir).modrinthProjectId.trim();
         const client = createModrinthClient({ userAgent: await defaultUserAgent(root), token });
-        const md = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+        const md = readFileSync(join(pack.dir, "CHANGELOG.md"), "utf8");
         let changelog = extractSection(md, version);
         if (changelog === null) {
             changelog = `Release ${version}`;
             console.log(`No CHANGELOG.md section for ${version}; using "${changelog}"`);
         }
         await publishModrinth({
-            mrpack: findMrpack(root),
+            mrpack: findMrpack(pack.dir),
             version,
             projectId,
             token,

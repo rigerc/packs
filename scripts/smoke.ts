@@ -1,9 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { basename, resolve } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
+import { readConfig, readLock } from "./lib/lock.ts";
+import { selectedPack, type Pack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
-import { findMrpack } from "./publish-modrinth.ts";
+import { fileOn, sideOf } from "./lib/platforms.ts";
+import { findMrpack, notice } from "./publish-modrinth.ts";
 
 const DOCS = "docs/troubleshooting.md";
 export const SERVER_IMAGE = "itzg/minecraft-server:java21";
@@ -86,12 +90,49 @@ export function removeOnSignal(
     };
 }
 
+/** What the CurseForge boot needs besides the zip. The API key stays in the environment. */
+export type CurseForgeBoot = { slug: string; excludeMods: string[]; excludeFiles: string[] };
+
+/** The client-only mods of the pack, which the server image cannot all recognise by itself. */
+export function curseForgeBoot(pack: Pack): CurseForgeBoot {
+    const config = readConfig(pack.dir);
+    const client = readLock(pack.dir).projects.filter((p) => sideOf(config, p) === "CLIENT");
+    return {
+        slug: pack.id,
+        excludeMods: client.flatMap((p) => p.id["curseforge"] ?? []),
+        excludeFiles: client.flatMap((p) => {
+            const file = fileOn(p, "curseforge") ?? fileOn(p, "modrinth");
+            return file ? [`mods/${file.file_name}`] : [];
+        }),
+    };
+}
+
+/** `docker run` options that make the image install the given modpack. */
+function modpackArgs(file: string, curseforge?: CurseForgeBoot): string[] {
+    const target = `/modpacks/${basename(file)}`;
+    const env = curseforge
+        ? [
+              "TYPE=AUTO_CURSEFORGE",
+              `CF_MODPACK_ZIP=${target}`,
+              `CF_SLUG=${curseforge.slug}`,
+              `CF_EXCLUDE_MODS=${curseforge.excludeMods.join(",")}`,
+              `CF_OVERRIDES_EXCLUSIONS=${curseforge.excludeFiles.join(",")}`,
+              // Without a value: docker copies it from our environment, out of the argument list.
+              "CF_API_KEY",
+          ]
+        : ["TYPE=MODRINTH", `MODRINTH_MODPACK=${target}`];
+    return [
+        ...env.flatMap((e) => ["-e", e]),
+        "--mount",
+        `type=bind,source=${resolve(file)},target=${target},readonly`,
+    ];
+}
+
 export async function attempt(
-    o: { mrpack: string; image: string; deadline: number },
+    o: { mrpack: string; image: string; deadline: number; curseforge?: CurseForgeBoot },
     dock: DockerFn = docker,
     exit?: (code: number) => void,
 ): Promise<Outcome> {
-    const file = basename(o.mrpack);
     const name = `bastionpack-smoke-${Date.now().toString(36)}`;
     const dispose = removeOnSignal(name, exit);
     try {
@@ -103,13 +144,8 @@ export async function attempt(
             "-e",
             "EULA=TRUE",
             "-e",
-            "TYPE=MODRINTH",
-            "-e",
             "MEMORY=3G",
-            "-e",
-            `MODRINTH_MODPACK=/modpacks/${file}`,
-            "--mount",
-            `type=bind,source=${resolve(o.mrpack)},target=/modpacks/${file},readonly`,
+            ...modpackArgs(o.mrpack, o.curseforge),
             o.image,
         ]);
         if (start.code !== 0) {
@@ -139,9 +175,11 @@ export async function attempt(
 }
 
 export async function smoke(o: {
+    /** The .mrpack, or the CurseForge zip when `curseforge` is set. */
     mrpack: string;
     image: string;
     timeoutMs: number;
+    curseforge?: CurseForgeBoot;
 }): Promise<void> {
     const deadline = Date.now() + o.timeoutMs;
     console.log(`Smoke test: booting ${basename(o.mrpack)} on ${o.image}`);
@@ -154,16 +192,59 @@ export async function smoke(o: {
         console.log("Smoke test passed: server reached the ready line");
         return;
     }
+    const key = process.env["CF_API_KEY"];
+    const log = key ? result.log.replaceAll(key, "***") : result.log;
     throw new BastionError(`Server smoke test failed: ${result.reason} before it was ready`, {
-        hint: `last log lines:\n${failureContext(result.log)}`,
+        hint: `last log lines:\n${failureContext(log)}`,
         docs: `${DOCS}#server-smoke-failed`,
     });
 }
 
+function findCurseForgeZip(pack: Pack): string {
+    const dir = join(pack.dir, "build", "curseforge");
+    const name = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith(".zip")) : undefined;
+    if (!name) {
+        throw new BastionError(`No CurseForge zip in ${dir}`, {
+            hint: "run `task build` first; the pack needs the multiplatform target",
+            docs: `${DOCS}#publish-curseforge-zip-missing`,
+        });
+    }
+    return join(dir, name);
+}
+
+/** Why the CurseForge boot cannot run here, or undefined when it can. */
+export function curseForgeSkipReason(target: string, apiKey: string | undefined) {
+    if (target === "modrinth") return "the pack targets Modrinth only";
+    return apiKey?.trim() ? undefined : "CURSEFORGE_API_KEY is not set";
+}
+
 if (import.meta.main) {
     main(async () => {
-        const mrpack = findMrpack(repoRoot());
+        const pack = selectedPack(repoRoot());
         const timeoutMs = Number(process.env["SMOKE_TIMEOUT_MS"]) || DEFAULT_TIMEOUT_MS;
-        await smoke({ mrpack, image: SERVER_IMAGE, timeoutMs });
+        const args = process.argv.slice(2);
+        if (args.length === 0) {
+            await smoke({ mrpack: findMrpack(pack.dir), image: SERVER_IMAGE, timeoutMs });
+            return;
+        }
+        if (args.length !== 1 || args[0] !== "--curseforge") {
+            throw new BastionError(`Unknown argument: ${args.join(" ")}`, {
+                hint: "usage: task server:smoke -- [--curseforge]",
+                docs: `${DOCS}#server-smoke-failed`,
+            });
+        }
+        const key = process.env["CURSEFORGE_API_KEY"];
+        const skip = curseForgeSkipReason(readLock(pack.dir).target, key);
+        if (skip) {
+            notice(`Skipping the CurseForge smoke test: ${skip}`);
+            return;
+        }
+        process.env["CF_API_KEY"] = key;
+        await smoke({
+            mrpack: findCurseForgeZip(pack),
+            image: SERVER_IMAGE,
+            timeoutMs,
+            curseforge: curseForgeBoot(pack),
+        });
     });
 }

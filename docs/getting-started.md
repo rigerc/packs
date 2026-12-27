@@ -2,86 +2,100 @@
 
 Use this when you have just created a repository from the BastionPack template and want to go from clone to first release.
 
-## 1. Clone into a Prism instance
+## How the repository is laid out
 
-The repository root **is** the instance's `minecraft/` folder. In [Prism Launcher](https://prismlauncher.org/), find the instances folder (right-click an instance, Folder, or Settings, Folders) and clone like this:
+Each pack is a folder `packs/<id>/` with its own mods, configs, KubeJS scripts, changelog and version. The tools (`Taskfile.yml`, `scripts/`, `pakku.jar`) are at the root and shared. `packs/bastionpack` ships with the template and is the base for new packs.
+
+Tasks that act on a pack choose it like this:
+
+1. `PACK=<id>`, for example `task build PACK=my-pack`.
+2. Else the pack folder you are in (`packs/<id>/` or below).
+3. Else the only pack.
+4. Else they stop with [pack not selected](troubleshooting.md#pack-not-selected). Nothing is guessed.
+
+## 1. Clone and set up
+
+Clone anywhere, then:
 
 ```sh
-cd <Prism>/instances
-mkdir my-pack && cd my-pack
-git clone <your-repo-url> minecraft
-cd minecraft
-```
-
-## 2. Install tools and set up
-
-```sh
+git clone <your-repo-url> my-repo
+cd my-repo
 mise install
 task setup
 ```
 
-`task setup` runs `pnpm install --frozen-lockfile`, downloads the pinned Pakku (checksum verified), fetches the mods and enables the git hook. It is safe to re-run.
+`task setup` runs `pnpm install --frozen-lockfile`, downloads the pinned Pakku (checksum verified), enables the git hook and fetches the mods of the selected or only pack. It is safe to re-run.
 
-## 3. Make it yours
-
-```sh
-task init
-```
-
-It asks for the pack name, author, description, Modrinth slug, the Minecraft nicknames of the pack creators and a help link for Crash Assistant (it defaults to your GitHub issues page), then updates `pakku.json` and the Prism instance name, names the local server's Docker project after the pack, resets `CHANGELOG.md`, replaces this template README with a short pack README, and removes `docs/superpowers/`. Pass flags to skip the prompts (see `task --list`).
-
-Crash Assistant's reference mod list, `config/crash_assistant/modlist.json`, appears after a creator first launches the game. Commit it: crash reports diff the player's mods against it to show what they added or removed.
-
-Replace the pack icon, `kubejs/config/packicon.png` (KubeJS shows it as the game window icon), with your own. The template ships the BastionPack icon; its Aseprite source is `docs/assets/bastionpack-icon.aseprite`.
-
-## 4. Create the Prism instance files
-
-Close Prism, then:
+## 2. Create your pack
 
 ```sh
-task setup:prism
+task packs:new -- my-pack --name "My Pack" --author "You" --creators YourMinecraftName
+task setup PACK=my-pack
+task packs:list
 ```
 
-This writes `instance.cfg` (including the `PreLaunchCommand` that runs `pakku fetch` before every launch) and `mmc-pack.json` (Minecraft 1.21.1 + NeoForge from the lock) into the instance folder, merging into an existing `instance.cfg`. Open Prism, the instance appears, press Play.
+The ID (`my-pack`: lowercase letters, digits, dashes) is **permanent**: release tags, the server's world volume and links use it. Change the display name in `pakku.json` instead.
 
-After the first launch, `git status` lists the configs the mods generated under `config/`. They ship to players as overrides, so commit the ones you want to ship (usually the ones you changed). Per-player, machine-specific and secret files, such as KubeJS's `kubejs/config/web_server.json` with its auth token, are already gitignored.
+`task packs:new` copies the Git-tracked files of `bastionpack` (or `--from <id>`), then writes a fresh `pakku.json` identity, `CHANGELOG.md`, `README.md`, an empty `pack.json` and the Crash Assistant config. `--description` is optional too. Commit the new folder.
 
-## 5. Add your first mod
+Then look at:
+
+- `packs/my-pack/config/crash_assistant/config.toml`: `help_link` defaults to your GitHub issues page. Without `--creators`, `modpack_creators` is `CHANGE_ME`; `task doctor` warns until you set it.
+- `packs/my-pack/config/crash_assistant/modlist.json` appears after a creator first launches the game. Commit it: crash reports diff the player's mods against it.
+- `packs/my-pack/kubejs/config/packicon.png` (the game window icon): replace it with your own. The BastionPack icon's Aseprite source is `docs/assets/bastionpack-icon.aseprite`.
+
+## 3. Play from the repository
+
+Install [PandoraLauncher](https://github.com/Moulberry/PandoraLauncher), add your Minecraft account in it, and put `pandora_launcher` on `PATH` (or set `PANDORA_BIN` to the executable). Then:
 
 ```sh
-task mods:find -- create
-task mods:add -- create
-task doctor
+task play PACK=my-pack
 ```
 
-Then press Play in Prism (the pre-launch fetch downloads it). `task doctor` cross-checks the mod's side against Modrinth; if it prints a `pakku.json` snippet, apply it ([wrong-mod-side](guides/wrong-mod-side.md)).
+It fetches the mods, creates or updates the instance `my-pack-dev` and starts it. The instance's `.minecraft` is a link (on Windows a junction) to `packs/my-pack`, so the configs the game writes show up in Git. `task pandora:link PACK=my-pack` does the same without starting the game. Run either again after a Minecraft or NeoForge bump.
 
-## 6. Configure the GitHub repository
+Keep the repository on the same drive as Pandora's data folder: across drives Pandora cannot move `mods/` while the game runs. The Windows junction and macOS are not tested yet. If you do not need the link, import the `.mrpack` from `task build` instead.
+
+After the first launch, `git status` lists the configs the mods generated under `packs/my-pack/config/`. They ship to players as overrides, so commit the ones you want to ship (usually the ones you changed). Per-player and machine-specific files are already gitignored. `kubejs/config/web_server.json` is committed with KubeJS's web server switched off ([default options](guides/default-options.md#the-kubejs-web-server)).
+
+## 4. Add your first mod
+
+```sh
+task mods:find PACK=my-pack -- create
+task mods:add PACK=my-pack -- create
+task doctor PACK=my-pack
+```
+
+`task doctor` cross-checks the mod's side against Modrinth; if it prints a `pakku.json` snippet, apply it ([wrong-mod-side](guides/wrong-mod-side.md)). `task mods:add` downloads the new jar.
+
+To play with terrain already generated, see [pregenerate a world](guides/pregenerate-world.md).
+
+## 5. Configure the GitHub repository
 
 Once, in the repository settings:
 
-- Settings, Actions, General, Workflow permissions: tick **Allow GitHub Actions to create and approve pull requests**. Without it the weekly "Mod updates" workflow cannot open its PR ([fix](troubleshooting.md#actions-cannot-create-pull-requests)).
-- Optional secrets and variables for Modrinth, Discord and CurseForge publishing: see [workflows](reference/workflows.md).
+- Settings, Actions, General, Workflow permissions: tick **Allow GitHub Actions to create and approve pull requests**. Without it the weekly "Mod updates" workflow cannot open its PRs ([fix](troubleshooting.md#actions-cannot-create-pull-requests)).
+- Optional secrets for Modrinth, Discord and CurseForge publishing, and project IDs in each pack's `pack.json`: see [workflows](reference/workflows.md).
 
-## 7. Check, build, release
+## 6. Check, build, release
 
 ```sh
 task check
 task test
-task build
+task build PACK=my-pack
 ```
 
-When you are ready, add notes under `## [Unreleased]` in `CHANGELOG.md`, commit, and from `main`:
+When you are ready, add notes under `## [Unreleased]` in `packs/my-pack/CHANGELOG.md`, commit, and from `main`:
 
 ```sh
-task release -- 0.1.0
+task release PACK=my-pack -- 0.1.0
 ```
 
-The tag triggers the release workflow. For the very first Modrinth upload see [first-modrinth-release](guides/first-modrinth-release.md).
+This tags `my-pack/0.1.0`, which triggers the release workflow for that pack only. For the very first Modrinth upload see [first-modrinth-release](guides/first-modrinth-release.md).
 
 ## Verify it worked
 
-- `task doctor` shows no `error` lines.
+- `task doctor PACK=my-pack` shows no `error` lines.
 - The workflow permission above is on (Settings, Actions, General).
-- Prism launches the instance to the main menu with your mods.
-- `task build` writes `build/modrinth/<name>-<version>.mrpack`.
+- `task play PACK=my-pack` reaches the main menu with your mods.
+- `task build PACK=my-pack` writes `packs/my-pack/build/modrinth/<name>-<version>.mrpack`.

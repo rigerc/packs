@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Use this when a `task` command printed an error with a `docs:` link, or something in the pack misbehaves. Every error from the scripts links to a section below. Start with `task doctor`: it checks your tools, `pakku.jar`, the Prism instance, mod sides and override paths in one go.
+Use this when a `task` command printed an error with a `docs:` link, or something in the pack misbehaves. Every error from the scripts links to a section below. Start with `task doctor`: it checks your tools, `pakku.jar`, the Pandora instance, mod sides and override paths in one go. Pack files such as `pakku.json` live in `packs/<id>/`; add `PACK=<id>` to a task, or run it from inside that folder.
 
 Each entry is symptom, cause, fix.
 
@@ -38,15 +38,71 @@ Each entry is symptom, cause, fix.
 
 ### Repo root not found
 
-- Symptom: `Could not find pakku.json in any parent directory`.
+- Symptom: `Could not find Taskfile.yml in any parent directory`.
 - Cause: the command ran outside the repository.
-- Fix: `cd` into the repo (the folder that contains `pakku.json`) and retry.
+- Fix: `cd` into the repo (the folder that contains `Taskfile.yml`) and retry.
 
 ### Hooks install
 
 - Symptom: `git config core.hooksPath failed`.
 - Cause: the folder is not a git checkout (for example a downloaded zip).
 - Fix: use a `git clone`, then `task hooks:install`.
+
+## Packs
+
+### Pack not selected
+
+- Symptom: `Several packs exist and none was selected`.
+- Cause: a pack task ran outside `packs/<id>/` without `PACK`, and there is more than one pack. The scripts never guess.
+- Fix: add `PACK=<id>`, for example `task build PACK=bastionpack`, or run the task from inside `packs/<id>/`. `task packs:list` shows the IDs.
+
+### Pack not found
+
+- Symptom: `Pack "x" not found`, or `No pack found under packs/`.
+- Cause: a typo, or `packs/<id>/pakku.json` does not exist.
+- Fix: check `task packs:list`. Create a pack with `task packs:new -- <id>`.
+
+### Pack ID invalid
+
+- Symptom: `"x" is not a valid pack ID`.
+- Cause: IDs are lowercase letters, digits and dashes, starting with a letter or digit.
+- Fix: use an ID such as `my-pack`. The ID is permanent (it is part of release tags and the server's world volume); the display name can be anything.
+
+### Pack meta invalid
+
+- Symptom: `packs/<id>/pack.json: …` cannot be read, or a field has the wrong type.
+- Cause: the file is missing or was edited into a wrong shape.
+- Fix: restore it with `git checkout`, or write this shape: `{"modrinthProjectId": "", "curseforgeProjectId": "", "publishServerPack": false, "bundled": {"curseforge": {}, "modrinth": {}}}`.
+
+### Pack exists
+
+- Symptom: `packs/<id> already exists` from `task packs:new`.
+- Cause: a pack or folder with that ID is already there.
+- Fix: choose another ID, or delete the folder if it is left over.
+
+### Packs new invalid input
+
+- Symptom: `task packs:new` rejects a name, author, description or creator nickname.
+- Cause: empty or multi-line text, or a nickname that is not 3-16 letters, digits or `_`.
+- Fix: run it again with valid values, for example `task packs:new -- my-pack --name "My Pack" --creators "Steve,Alex"`.
+
+### Packs new failed
+
+- Symptom: `… is not tracked by Git`, `git ls-files failed` or `Creating the pack failed`.
+- Cause: only the source pack's Git-tracked files are copied, or a file could not be written.
+- Fix: commit the source pack first, then run `task packs:new` again. Nothing is left behind.
+
+### Packs usage
+
+- Symptom: `Unknown argument`, `Missing the new pack's ID` or `packs changed needs a base ref`.
+- Cause: bad arguments.
+- Fix: `task packs:new -- <id> [--from bastionpack] [--name N] [--author A] [--creators C] [--description D]`.
+
+### Packs changed failed
+
+- Symptom: `Cannot compare with "<ref>"` (from CI, `scripts/packs.ts changed`).
+- Cause: the ref does not exist locally, often because of a shallow checkout.
+- Fix: fetch the full history (`fetch-depth: 0`) and pass an existing ref.
 
 ## Pakku
 
@@ -84,13 +140,13 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `pakku-lock.json has no Minecraft version or loader`.
 - Cause: the lock was edited by hand or damaged by a merge.
-- Fix: `git checkout pakku-lock.json`, then re-apply your changes with `task mods:add` / `task mods:rm`. See [lockfile-merge-conflict](guides/lockfile-merge-conflict.md).
+- Fix: `git checkout packs/<id>/pakku-lock.json`, then re-apply your changes with `task mods:add` / `task mods:rm`. See [lockfile-merge-conflict](guides/lockfile-merge-conflict.md).
 
 ### Pakku config invalid
 
 - Symptom: `pakku.json` is unreadable, not valid JSON, or has an unexpected shape.
 - Cause: a hand-edit left a syntax error (trailing comma, missing quote) or a wrong field type.
-- Fix: restore it with `git checkout pakku.json` or fix the JSON, then `task doctor`.
+- Fix: restore it with `git checkout packs/<id>/pakku.json` or fix the JSON, then `task doctor`.
 
 ### Mods usage
 
@@ -102,7 +158,36 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `pakku add … failed`, `pakku diff failed`, or a failure "after changing the lock".
 - Cause: unknown slug, no version for Minecraft 1.21.1 + NeoForge, or a dependency problem.
-- Fix: read the Pakku output above the error and check the slug with `task mods:find`. If the lock changed, review the printed diff; undo with `git checkout pakku-lock.json pakku.json`.
+- Fix: read the Pakku output above the error and check the slug with `task mods:find`. If the lock changed, review the printed diff; undo with `git checkout pakku-lock.json pakku.json` in the pack folder.
+
+### CurseForge key missing
+
+- Symptom: `This pack also targets CurseForge, but there is no CurseForge API key` from `mods:add`, `mods:link` or `mods:update`.
+- Cause: without a key Pakku skips CurseForge silently, so the two platforms would drift apart.
+- Fix: get a key at https://console.curseforge.com/ and put `CURSEFORGE_API_KEY` in `.env`, or store it once with `java -jar pakku.jar credentials set --cf-api-key <key>`. The task only looks for the stored credentials file, it does not read it: a file that holds only a GitHub token passes this check, so read the "one platform only" list after adding.
+
+### Mods link target
+
+- Symptom: `Nothing to link: this pack targets modrinth only`.
+- Fix: [enable CurseForge](guides/enable-curseforge.md) first.
+
+### Mod not linked
+
+- Symptom: `task doctor` says `<mod>: not linked on curseforge` (or `modrinth`), or `mods:add` lists it under "Found on one platform only".
+- Cause: the slug differs between the platforms, or the mod is not published there.
+- Fix: `task mods:link -- <modrinth-slug>=<curseforge-slug>`. If it is not there at all, see [mod not on a platform](guides/mod-not-on-modrinth.md).
+
+### Platform files differ
+
+- Symptom: `task doctor` says the Modrinth and CurseForge files of a mod differ (KubeJS does: same name, different bytes).
+- Cause: the author uploaded separate builds, or the two slugs are not the same mod.
+- Fix: check on both sites that it is the same mod and version. If it is, nothing needs doing.
+
+### CurseForge download address
+
+- Symptom: `task doctor` says Pakku stored a wrong CurseForge download address.
+- Cause: Pakku 1.6.0 splits some eight-digit file ids wrongly in the address it writes to the lock.
+- Fix: nothing. The CurseForge zip lists ids, not addresses, and the `.mrpack` uses Modrinth. Do not edit the lock.
 
 ### Stale config project
 
@@ -116,23 +201,47 @@ Each entry is symptom, cause, fix.
 - Cause: the same path in both places makes Pakku's export pick a winner unpredictably (Pakku issue #120).
 - Fix: keep the file in one place only. See [configuration](reference/configuration.md).
 
+### Default options override
+
+- Symptom: `task doctor` errors that `options.txt` or `servers.dat` is shipped as an override.
+- Cause: a `pakku.json` override list or a `.pakku/*overrides/` folder contains the file, so updates replace the player's own.
+- Fix: remove it from there and put the defaults in `config/defaultoptions/` ([guide](guides/default-options.md)).
+
+### Default options missing
+
+- Symptom: `task doctor`, `task test` or `task packs:new` says the Default Options mod is not in the lock, or `config/defaultoptions/options.txt` is missing or does not set a base option.
+- Cause: every pack must ship the mod and a value for `tutorialStep`, `skipMultiplayerWarning`, `onboardAccessibility`, `autoJump`, `guiScale` and `soundCategory_master`.
+- Fix: `task mods:add PACK=<id> -- default-options`, then capture or add the lines ([guide](guides/default-options.md)). For `task packs:new`, fix and commit the source pack.
+
+### KubeJS web server enabled
+
+- Symptom: `task build`, `task doctor` or `task test` rejects `kubejs/config/web_server.json`.
+- Cause: the file is missing, `enabled` is not `false`, or `auth` holds a login token. Pakku exports it even when the change is not committed, so the pack would ship your token.
+- Fix: `git restore packs/<id>/kubejs/config/web_server.json`. A pack that lacks the file needs `{"enabled": false, "port": 61423, "public_address": "", "auth": ""}`.
+
+### Default options personal
+
+- Symptom: `task doctor` warns about `lastServer`, `soundDevice` or `fullscreenResolution`.
+- Cause: the captured `options.txt` still describes your computer.
+- Fix: delete those lines from `config/defaultoptions/options.txt`.
+
 ### Crash Assistant creators
 
 - Symptom: `task doctor` warns that Crash Assistant `modpack_creators` is empty or CHANGE_ME.
 - Cause: the shipped placeholder was never replaced. With an empty list the mod adds whoever launches the game as a creator, which breaks the added/removed mods diff in crash reports.
-- Fix: run `task init`, or put your Minecraft nickname in `modpack_creators` in `config/crash_assistant/config.toml`.
+- Fix: put your Minecraft nickname in `modpack_creators` in `packs/<id>/config/crash_assistant/config.toml`.
 
 ### Crash Assistant help link
 
 - Symptom: `task doctor` warns that Crash Assistant `help_link` is CHANGE_ME.
 - Cause: the placeholder was never replaced, so the help button opens the NeoForge Discord instead of your support page.
-- Fix: run `task init`, or set `help_link` (starting with `https://`) in `config/crash_assistant/config.toml`.
+- Fix: set `help_link` (starting with `https://`) in `packs/<id>/config/crash_assistant/config.toml`.
 
 ### Doctor check failed
 
 - Symptom: `task doctor` reports `<name> check failed` or `check skipped`.
 - Cause: that check could not run (unreadable `pakku.json` / `pakku-lock.json`, or an unexpected error).
-- Fix: read the message; usually `git checkout pakku-lock.json pakku.json` or `task setup`. Run `BASTION_DEBUG=1 task doctor` for a stack trace.
+- Fix: read the message; usually `git checkout` of the pack's `pakku-lock.json` and `pakku.json`, or `task setup`. Run `BASTION_DEBUG=1 task doctor` for a stack trace.
 
 ## Build and release
 
@@ -142,6 +251,17 @@ Each entry is symptom, cause, fix.
 - Cause: Pakku could not fetch or export (bad `pakku.json`, missing files, network). `task build` runs `pakku fetch` first, because export silently drops GitHub-hosted mods whose jars were never downloaded.
 - Fix: read the Pakku output above the error, run `task doctor`, then `task build`.
 
+### Export check failed
+
+- Symptom: `Export check found N problem(s)` at the end of `task build`.
+- Cause, by message:
+    - `... is bundled as a jar without an entry in pack.json "bundled.<platform>"`: the mod is not linked on that platform ([mod not linked](#mod-not-linked)), or someone's jar sits in an override folder. Publishing it redistributes the mod.
+    - `<mod> is missing`: Pakku dropped it, for example a mod that is not on the platform and not marked redistributable.
+    - `<mod> must not be included`: it has `"export": false` or the wrong side.
+    - `... version is ..., expected ...`: stale files in `build/`.
+    - `not redistributable, but pack.json has "publishServerPack": true`.
+- Fix: link the mod, or, if its license allows bundling, add it to `bundled` in `packs/<id>/pack.json` with the reason ([configuration](reference/configuration.md#packjson)). Jars you commit under `packs/<id>/.pakku/*overrides/mods/` pass. Do not publish the files of a failed build.
+
 ### Version detect
 
 - Symptom: `git … failed` during `task build`.
@@ -150,15 +270,15 @@ Each entry is symptom, cause, fix.
 
 ### Invalid version
 
-- Symptom: `… is not a valid semver` / `not a valid version` / `Missing version`.
+- Symptom: `… is not a valid semver` / `not a valid version` / `not a version of the pack` / `Missing version`.
 - Cause: versions are `MAJOR.MINOR.PATCH` with an optional `-prerelease`, no leading `v`.
-- Fix: for example `task release -- 1.2.0` or `task build VERSION=1.0.0-beta.1`.
+- Fix: for example `task release PACK=bastionpack -- 1.2.0` or `task build VERSION=1.0.0-beta.1`. A tag such as `bastionpack/1.2.0` is accepted only for that pack.
 
 ### Mrpack invalid
 
 - Symptom: `Cannot read … as an .mrpack`, `has no modrinth.index.json`, or `declares no known mod loader`.
 - Cause: a truncated or stale build.
-- Fix: delete `build/`, then `task build`.
+- Fix: delete `packs/<id>/build/`, then `task build`.
 
 ### Release branch
 
@@ -176,25 +296,25 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `The [Unreleased] section of CHANGELOG.md is empty`.
 - Cause: nothing is described for this release.
-- Fix: add bullets under `## [Unreleased]` in `CHANGELOG.md`, commit, retry.
+- Fix: add bullets under `## [Unreleased]` in `packs/<id>/CHANGELOG.md`, commit, retry.
 
 ### Release version exists
 
-- Symptom: `CHANGELOG.md already has a section for x` or `Tag x already exists`.
+- Symptom: `CHANGELOG.md already has a section for x` or `Tag <id>/x already exists`.
 - Cause: that version was already released.
 - Fix: pick a new version number.
 
 ### Release version order
 
 - Symptom: `Version x must be greater than the previous release y`.
-- Cause: the new version is not above the highest existing tag. Tags copied from the template repository count too.
+- Cause: the new version is not above the pack's highest `<id>/x.y.z` tag. Other packs' tags do not count.
 - Fix: bump higher, or delete tags that are not yours.
 
 ### Release out of date
 
 - Symptom: `Local main is behind or diverged from origin/main`.
 - Cause: someone (often the weekly mod-update PR) changed `main`.
-- Fix: `git pull --rebase`, then `task release -- x.y.z` again.
+- Fix: `git pull --rebase`, then `task release PACK=<id> -- x.y.z` again.
 
 ### Release git failed
 
@@ -230,9 +350,9 @@ Each entry is symptom, cause, fix.
 
 ### Publish mrpack missing
 
-- Symptom: `No .mrpack found in build/modrinth` or more than one.
+- Symptom: `No .mrpack found in packs/<id>/build/modrinth` or more than one.
 - Cause: nothing built yet, or stale files from older builds.
-- Fix: clear `build/modrinth/`, then `task build VERSION=x.y.z`.
+- Fix: clear `packs/<id>/build/modrinth/`, then `task build VERSION=x.y.z`.
 
 ### Publish version mismatch
 
@@ -274,7 +394,60 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `Modrinth request failed (HTTP 4xx)`.
 - Cause: wrong project slug/id or bad parameters.
-- Fix: for publishing check `MODRINTH_PROJECT_ID` (the id, not the slug); for `task mods:find` check the query.
+- Fix: for publishing check `modrinthProjectId` in `packs/<id>/pack.json` (the id, not the slug); for `task mods:find` check the query.
+
+## Publishing to CurseForge
+
+### Publish CurseForge failed
+
+- Symptom: the release workflow says "CurseForge upload failed, but the GitHub Release already exists".
+- Fix: read the error above it, then re-run the job. A recorded upload is not repeated.
+
+### Publish CurseForge zip missing
+
+- Symptom: `Expected one .zip in .../build/curseforge` (or `serverpack`), or `has no usable manifest.json`.
+- Cause: nothing built, or the pack does not target CurseForge; with `publishServerPack`, the build lacked `SERVERPACK=true`.
+- Fix: [enable CurseForge](guides/enable-curseforge.md), then `task build VERSION=x.y.z`.
+
+### CurseForge project ID
+
+- Symptom: `curseforgeProjectId must be a number`.
+- Fix: put the numeric Project ID from the project page in `packs/<id>/pack.json`, not the slug.
+
+### CurseForge auth
+
+- Symptom: `CurseForge request failed (HTTP 401)` or `(HTTP 403)`.
+- Fix: create a new upload token at https://authors.curseforge.com/ (API tokens), set `CURSEFORGE_TOKEN`, and check that the account may upload to the project. It is not the API key used for adding mods.
+
+### CurseForge unreachable
+
+- Symptom: `Can't reach CurseForge`.
+- Fix: check your connection and retry. If it happened during an upload, see [upload unrecorded](#curseforge-upload-unrecorded).
+
+### CurseForge request failed
+
+- Symptom: `CurseForge request failed (HTTP ...)` or `returned an unreadable response`.
+- Fix: the message carries CurseForge's explanation. Fix that, or retry later.
+
+### CurseForge game version
+
+- Symptom: `CurseForge has N game versions named ...`.
+- Cause: CurseForge does not list this Minecraft version or loader yet, or changed its version types.
+- Fix: nothing was uploaded. Upload the zip by hand on the project page and report the message as a bug.
+
+### CurseForge release record
+
+- Symptom: `Cannot read the GitHub Release <tag>` (or `write to`).
+- Cause: the upload is recorded on the GitHub Release, so it must exist and `gh` must be signed in (`GH_TOKEN` in CI).
+- Fix: check `gh auth status` and that the release of that tag exists.
+
+### CurseForge upload unrecorded
+
+- Symptom: `An earlier upload did not record its result`, `Uploaded CurseForge file N, but could not record it`, or `returned no file id`.
+- Cause: an upload was started and its outcome is unknown. CurseForge offers no way to list a project's files through the upload API, so only you can tell. The release holds `curseforge-<project>-client.claim.json` (made before uploading) and, on success, `curseforge-<project>-client.json` with the file id; the server pack uses `-server`.
+- Fix: look at the project's Files page on CurseForge, then either
+    - the file is there: add the release asset `curseforge-<project>-client.json` containing `{"fileId": <id>}` (`gh release upload <tag> <file>`), or
+    - it is not: delete the claim (`gh release delete-asset <tag> curseforge-<project>-client.claim.json`), and re-run.
 
 ## GitHub Actions
 
@@ -284,25 +457,39 @@ Each entry is symptom, cause, fix.
 - Cause: the repository (or organization) workflow permission that lets `GITHUB_TOKEN` open pull requests is off.
 - Fix: Settings, Actions, General, Workflow permissions, tick **Allow GitHub Actions to create and approve pull requests**. If it is greyed out, the organization setting overrides it; ask an owner, or set a `BOT_TOKEN` secret instead. Then re-run "Mod updates"; the `bot/mod-updates` branch is reused.
 
-## Prism
+## Pandora
 
-### Prism layout
+The development instance is `<id>-dev` in PandoraLauncher's data folder: `PANDORA_DIR` if set, else `~/.local/share/PandoraLauncher` (`$XDG_DATA_HOME`), `~/Library/Application Support/PandoraLauncher` or `%APPDATA%\PandoraLauncher`. A portable launcher keeps it next to its executable, so set `PANDORA_DIR` to that `PandoraLauncher` folder.
 
-- Symptom: `task setup:prism` refuses to run.
-- Cause: the clone is not at `<Prism>/instances/<name>/minecraft`.
-- Fix: clone into that exact place (see [getting-started](getting-started.md)). Close Prism first, then `task setup:prism`.
+### Pandora not found
 
-### Prism lock
+- Symptom: `task play` says `Cannot run pandora_launcher`.
+- Cause: the launcher is not on `PATH`.
+- Fix: put `pandora_launcher` on `PATH`, or set `PANDORA_BIN` to the full path of the executable.
 
-- Symptom: `pakku-lock.json has no Minecraft version or NeoForge loader` or `Invalid pack name for instance.cfg`.
-- Cause: the lock lacks NeoForge (this template is NeoForge-only) or `name` in `pakku.json` is empty or multi-line.
-- Fix: restore the lock from git; set a single-line `name` in `pakku.json`.
+### Pandora start failed
 
-### Prism out of sync
+- Symptom: `PandoraLauncher stopped with exit code ...`.
+- Cause: the launcher quit right after it was started, for example without a graphical session.
+- Fix: read `launcher.log` in the data folder, or start the launcher by hand and press Play on `<id>-dev`.
 
-- Symptom: `Prism mmc-pack.json differs from pakku-lock.json`.
-- Cause: Minecraft or NeoForge changed in the lock but the instance still has the old versions.
-- Fix: close Prism, `task prism:sync`.
+### Pandora link conflict
+
+- Symptom: `.minecraft` of `<id>-dev` is a real folder or links elsewhere, or `info_v1.json` is unreadable. `task` never overwrites either.
+- Cause: the instance was made by hand, or the repository was moved.
+- Fix: for a link, delete only the link (`rm <instance>/.minecraft`, without a trailing slash; on Windows `rmdir`). For a real folder, move what you want to keep into `packs/<id>/` and delete the instance in Pandora. Then `task pandora:link PACK=<id>`.
+
+### Pandora out of sync
+
+- Symptom: `task doctor` says the instance differs from `pakku-lock.json` or has no `.minecraft`.
+- Cause: the Minecraft or NeoForge version changed, or the link was removed.
+- Fix: `task pandora:link PACK=<id>`.
+
+### Pandora game running
+
+- Symptom: a task refuses to fetch or change mods because `original_mods` exists.
+- Cause: while the game runs, Pandora moves `mods/` to `<instance>/original_mods` and discards changes to `mods/` afterwards. A killed launcher leaves it behind.
+- Fix: close the game, or open Pandora once if no game is running; it restores the folder.
 
 ## Server
 
@@ -348,31 +535,99 @@ Each entry is symptom, cause, fix.
 - Cause: script called directly with a wrong command.
 - Fix: use `task server:up`, `server:down`, `server:logs`, `server:update`.
 
+### Server port taken
+
+- Symptom: `Port 25565 is taken by the running server "<name>"`.
+- Cause: every pack's server uses port 25565 and the same playit tunnel, so only one can run.
+- Fix: `task server:down PACK=<name>`, then start this one. Each pack keeps its own world. If `<name>` is not one of your packs, stop that container with Docker.
+
 ### Server smoke failed
 
 - Symptom: `Server smoke test failed: … before it was ready`, with the last log lines.
 - Cause: usually a mod that cannot load on a dedicated server (client-only mod with the wrong side), a missing dependency, or too little memory. A transient installer download error can also cause it.
 - Fix: read the log tail and crash report in the output. If a mod is client-only, fix its `side` ([wrong-mod-side](guides/wrong-mod-side.md)). Then `task build` and `task server:smoke`. Re-run once for network errors.
 
-## Init and docs
+## World pregeneration
 
-### Init invalid input
+### Pregen usage
 
-- Symptom: `task init` rejects a name, author, description or slug.
-- Cause: empty, multi-line, or an invalid Modrinth slug.
-- Fix: re-run `task init` with valid values (see the message for the rule).
+- Symptom: `is not a valid world name`, `--radius is in chunks …`, or another message with the usage line.
+- Cause: a wrong name or option.
+- Fix: names use letters, digits, `-` and `_`; the radius is at least 32 chunks. See the [guide](guides/pregenerate-world.md).
 
-### Init already initialized
+### Pregen needs Distant Horizons
 
-- Symptom: `This repository is already initialized as "…"`.
-- Cause: `pakku.json` no longer has the template name.
-- Fix: nothing to do; to redo it on purpose use `task init -- --force`.
+- Symptom: `This pack has no Distant Horizons on its server side`.
+- Cause: the mod is not in the lock, is on side `CLIENT`, or is not exported.
+- Fix: `task mods:add PACK=<id> -- distanthorizons` and keep its side `BOTH` ([wrong-mod-side](guides/wrong-mod-side.md)).
 
-### Init failed
+### Pregen world exists
 
-- Symptom: `init failed partway`.
-- Cause: a file write failed midway.
-- Fix: follow the hint: re-run `task init` (nothing changed yet) or `task init -- --force`.
+- Symptom: `… already exists`.
+- Cause: a world or zip of that name is there. It is never replaced.
+- Fix: choose another name, or move it away yourself.
+
+### Pregen options conflict
+
+- Symptom: `The unfinished world differs in: …` or `holds a world without its record`.
+- Cause: an unfinished world of that name was started with other settings or mods.
+- Fix: run it with the old settings (or leave them out), choose another name, or delete `packs/<id>/build/pregen/<name>/`.
+
+### Pregen already running
+
+- Symptom: `Another run … is working on this world`.
+- Cause: a second command for the same name.
+- Fix: wait for the first one. If no such run exists, delete the `pregen.pid` file named in the message.
+
+### Pregen disk space
+
+- Symptom: `About … GB of free space is needed`.
+- Cause: about 20 KB per chunk, twice with `--zip`, plus 3 GB spare.
+- Fix: choose a smaller `--radius` or free space.
+
+### Pregen NeoForge download
+
+- Symptom: `Cannot get the checksum of …`, a download error, or `The NeoForge installer failed`.
+- Cause: no network, or the Maven repository of NeoForge is unreachable.
+- Fix: run the same command again.
+
+### Pregen server failed
+
+- Symptom: `The server exited`, `did not start`, `did not answer`, `did not take the setting` or `Distant Horizons stopped`.
+- Cause: the server crashed, usually because of a mod, too little memory or an incompatible Distant Horizons version.
+- Fix: read the lines in the message and `packs/<id>/build/pregen/<name>/server/logs/latest.log`, fix the cause (`--memory 6G` for big packs), then run the same command. Changed mods need a new name or a deleted work folder.
+
+### Pregen stalled
+
+- Symptom: `Distant Horizons made no progress for 10 minutes`.
+- Cause: the pregeneration froze; restarting it did not help.
+- Fix: run the same command again; it continues.
+
+### Pregen incomplete
+
+- Symptom: `N of M chunks … are not finished`.
+- Cause: chunks were not saved. Distant Horizons skips chunks whose distant terrain already exists.
+- Fix: run the same command again, which loads a few missing chunks. If most are missing, delete the work folder and start over.
+
+### Pregen region format
+
+- Symptom: `Chunk … has unknown compression`.
+- Cause: a mod or config changed how region files are written, for example to LZ4.
+- Fix: remove that setting, delete the work folder and generate again.
+
+### Pregen zip too large
+
+- Symptom: `… is too large for a zip file`.
+- Cause: zip files made here stop at 4 GB and 65,535 files.
+- Fix: leave out `--zip` and pack the folder from `saves/` with another tool.
+
+### Pregen deliver failed
+
+- Symptom: `Cannot move the world to …`.
+- Cause: `saves/` is on another drive than the pack, or is not writable.
+- Fix: move the world folder named in the hint into `saves/` yourself.
+
+## Docs
 
 ### Docs check failed
 

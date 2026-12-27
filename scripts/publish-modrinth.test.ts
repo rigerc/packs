@@ -126,7 +126,7 @@ test("missing token or project id is skipped", async () => {
     assert.equal(calls.create, 0);
     assert.deepEqual(logs, [
         "Skipping Modrinth publish: MODRINTH_TOKEN not set",
-        "Skipping Modrinth publish: MODRINTH_PROJECT_ID not set",
+        "Skipping Modrinth publish: modrinthProjectId in the pack's pack.json not set",
     ]);
 });
 

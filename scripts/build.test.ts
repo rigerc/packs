@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { build, restoreOnSignal } from "./build.ts";
 import { BastionError } from "./lib/errors.ts";
+import { listOverrides } from "./lib/mrpack.ts";
 import type { pakku } from "./lib/pakku.ts";
 
 const original = '{\n    "name": "T",\n    "version": "0.0.0-dev"\n}';
@@ -41,7 +42,12 @@ function writeOut(...files: string[]) {
 
 test("build restores pakku.json when export fails", async () => {
     await assert.rejects(
-        build({ root, version: "1.0.0", serverpack: false, pakkuRunner: runner(() => "fail") }),
+        build({
+            dir: root,
+            version: "1.0.0",
+            serverpack: false,
+            pakkuRunner: runner(() => "fail"),
+        }),
         /export/i,
     );
     assert.equal(readFileSync(join(root, "pakku.json"), "utf8"), original);
@@ -50,7 +56,7 @@ test("build restores pakku.json when export fails", async () => {
 test("build returns the mrpack path from a root with spaces and apostrophes", async () => {
     const calls: string[][] = [];
     const r = runner(() => writeOut("modrinth/x.mrpack"), calls);
-    const out = await build({ root, version: "1.0.0", serverpack: false, pakkuRunner: r });
+    const out = await build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: r });
     assert.equal(out.mrpack, join(root, "build", "modrinth", "x.mrpack"));
     assert.equal(out.serverpack, undefined);
     assert.deepEqual(calls[1], ["cfg", "-v", "1.0.0"]);
@@ -59,7 +65,7 @@ test("build returns the mrpack path from a root with spaces and apostrophes", as
 
 test("build fails with export-failed when no mrpack is produced", async () => {
     await assert.rejects(
-        build({ root, version: "1.0.0", serverpack: false, pakkuRunner: runner(() => {}) }),
+        build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: runner(() => {}) }),
         (e: unknown) => e instanceof BastionError && /export-failed/.test(e.docs ?? ""),
     );
     assert.equal(readFileSync(join(root, "pakku.json"), "utf8"), original);
@@ -68,7 +74,7 @@ test("build fails with export-failed when no mrpack is produced", async () => {
 test("build does not return a stale artifact", async () => {
     writeOut("modrinth/old.mrpack");
     await assert.rejects(
-        build({ root, version: "1.0.0", serverpack: false, pakkuRunner: runner(() => {}) }),
+        build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: runner(() => {}) }),
         BastionError,
     );
     assert.ok(!existsSync(join(root, "build", "modrinth", "old.mrpack")));
@@ -77,7 +83,7 @@ test("build does not return a stale artifact", async () => {
 test("build with serverpack omits --no-server and returns the zip", async () => {
     const calls: string[][] = [];
     const r = runner(() => writeOut("modrinth/x.mrpack", "serverpack/s.zip"), calls);
-    const out = await build({ root, version: "1.0.0", serverpack: true, pakkuRunner: r });
+    const out = await build({ dir: root, version: "1.0.0", serverpack: true, pakkuRunner: r });
     assert.equal(out.serverpack, join(root, "build", "serverpack", "s.zip"));
     assert.ok(!calls.find((a) => a[0] === "export")?.includes("--no-server"));
 });
@@ -103,7 +109,12 @@ test("signal handler restores the original bytes and exits with the conventional
 test("build removes its signal handlers when done", async () => {
     const before = process.listeners("SIGINT").length;
     await assert.rejects(
-        build({ root, version: "1.0.0", serverpack: false, pakkuRunner: runner(() => "fail") }),
+        build({
+            dir: root,
+            version: "1.0.0",
+            serverpack: false,
+            pakkuRunner: runner(() => "fail"),
+        }),
     );
     assert.equal(process.listeners("SIGINT").length, before);
 });
@@ -118,7 +129,7 @@ test("a failing restore after a failing export surfaces both", async () => {
         return { code: 0, stdout: "", stderr: "" };
     };
     await assert.rejects(
-        build({ root, version: "1.0.0", serverpack: false, pakkuRunner: r }),
+        build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: r }),
         (e: unknown) =>
             e instanceof BastionError &&
             /export failed/.test(e.message) &&
@@ -130,7 +141,7 @@ test("a failing restore after a failing export surfaces both", async () => {
 test("build fails when the serverpack is requested but missing", async () => {
     const r = runner(() => writeOut("modrinth/x.mrpack"));
     await assert.rejects(
-        build({ root, version: "1.0.0", serverpack: true, pakkuRunner: r }),
+        build({ dir: root, version: "1.0.0", serverpack: true, pakkuRunner: r }),
         /serverpack/i,
     );
 });
@@ -140,7 +151,7 @@ test("build fails when the serverpack is requested but missing", async () => {
 test("build fetches mods before exporting", async () => {
     const calls: string[][] = [];
     const r = runner(() => writeOut("modrinth/x.mrpack"), calls);
-    await build({ root, version: "1.0.0", serverpack: false, pakkuRunner: r });
+    await build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: r });
     const fetchAt = calls.findIndex((a) => a[0] === "fetch");
     const exportAt = calls.findIndex((a) => a[0] === "export");
     assert.ok(fetchAt !== -1 && fetchAt < exportAt);
@@ -152,7 +163,7 @@ test("build stops with a clear error when the fetch fails", async () => {
             ? { code: 1, stdout: "", stderr: "offline" }
             : { code: 0, stdout: "", stderr: "" };
     await assert.rejects(
-        build({ root, version: "1.0.0", serverpack: false, pakkuRunner: r }),
+        build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: r }),
         (e: unknown) => e instanceof BastionError && /pakku fetch failed/.test(e.message),
     );
     assert.equal(readFileSync(join(root, "pakku.json"), "utf8"), original);
@@ -163,7 +174,7 @@ test("build stops with a clear error when the fetch fails", async () => {
 test("build never passes --no-server, so server-side mods stay in the mrpack", async () => {
     const calls: string[][] = [];
     const r = runner(() => writeOut("modrinth/x.mrpack"), calls);
-    await build({ root, version: "1.0.0", serverpack: false, pakkuRunner: r });
+    await build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: r });
     assert.deepEqual(
         calls.find((a) => a[0] === "export"),
         ["export"],
@@ -172,7 +183,59 @@ test("build never passes --no-server, so server-side mods stay in the mrpack", a
 
 test("without serverpack the serverpack zip Pakku writes is removed", async () => {
     const r = runner(() => writeOut("modrinth/x.mrpack", "serverpack/s.zip"));
-    const out = await build({ root, version: "1.0.0", serverpack: false, pakkuRunner: r });
+    const out = await build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: r });
     assert.equal(out.serverpack, undefined);
     assert.ok(!existsSync(join(root, "build", "serverpack")));
+});
+
+// A real `pakku export` of a fixture pack with no mods (no network), using the override lists the
+// packs ship with.
+test("default options are in the .mrpack as an override", async () => {
+    const shipped = JSON.parse(
+        readFileSync(join(import.meta.dirname, "../packs/bastionpack/pakku.json"), "utf8"),
+    ) as { overrides: string[] };
+    writeFileSync(
+        join(root, "pakku.json"),
+        JSON.stringify({ name: "T", version: "0.0.0-dev", overrides: shipped.overrides }),
+    );
+    writeFileSync(
+        join(root, "pakku-lock.json"),
+        JSON.stringify({
+            target: "modrinth",
+            mc_versions: ["1.21.1"],
+            loaders: { neoforge: "21.1.264" },
+            projects: [],
+            lockfile_version: 2,
+        }),
+    );
+    mkdirSync(join(root, "config", "defaultoptions"), { recursive: true });
+    writeFileSync(join(root, "config", "defaultoptions", "options.txt"), "version:3955\n");
+
+    const { mrpack } = await build({ dir: root, version: "1.0.0", serverpack: false });
+    assert.ok(
+        (await listOverrides(mrpack)).includes("overrides/config/defaultoptions/options.txt"),
+    );
+});
+
+test("build stops before Pakku when KubeJS's web server is not off", async () => {
+    writeFileSync(
+        join(root, "pakku-lock.json"),
+        JSON.stringify({
+            target: "modrinth",
+            mc_versions: ["1.21.1"],
+            loaders: { neoforge: "1" },
+            projects: [{ slug: { modrinth: "kubejs" } }],
+        }),
+    );
+    const calls: string[][] = [];
+    await assert.rejects(
+        build({
+            dir: root,
+            version: "1.0.0",
+            serverpack: false,
+            pakkuRunner: runner(() => {}, calls),
+        }),
+        (e: unknown) => e instanceof BastionError && /kubejs-web-server-enabled/.test(e.docs!),
+    );
+    assert.deepEqual(calls, []);
 });

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { promoteUnreleased, validateRelease } from "./lib/changelog.ts";
 import { BastionError, main } from "./lib/errors.ts";
 import { run, type RunResult } from "./lib/exec.ts";
+import { assertPackId, releaseTag, selectedPack, stripPackPrefix } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 
 export type Runner = (cmd: string, args: string[], opts?: { cwd?: string }) => Promise<RunResult>;
@@ -37,7 +38,7 @@ async function step(
     });
 }
 
-const USAGE = "usage: task release -- x.y.z";
+const USAGE = "usage: task release PACK=<id> -- x.y.z";
 
 /** The only accepted argument is the version; anything else must not start a release. */
 export function parseReleaseArgs(args: string[]): string {
@@ -59,11 +60,14 @@ export function parseReleaseArgs(args: string[]): string {
 
 export async function release(
     root: string,
+    id: string,
     version: string,
     runner: Runner = run,
     today: string = new Date().toISOString().slice(0, 10),
 ): Promise<void> {
-    const file = join(root, "CHANGELOG.md");
+    const changelogPath = `packs/${assertPackId(id)}/CHANGELOG.md`;
+    const tag = releaseTag(id, version);
+    const file = join(root, changelogPath);
     const changelog = readFileSync(file, "utf8");
     const fetched = await runner("git", ["fetch", "--tags", "origin"], { cwd: root });
     if (fetched.code !== 0) {
@@ -73,6 +77,7 @@ export async function release(
         });
     }
     const state = {
+        id,
         version,
         branch: await git(runner, root, ["rev-parse", "--abbrev-ref", "HEAD"]),
         clean: (await git(runner, root, ["status", "--porcelain"])) === "",
@@ -97,34 +102,43 @@ export async function release(
         }
     }
     writeFileSync(file, promoteUnreleased(changelog, version, today));
-    const undoFile = "To undo: `git restore --staged --worktree CHANGELOG.md`.";
-    await step(runner, root, ["add", "CHANGELOG.md"], "CHANGELOG.md was modified.", undoFile);
+    const restore = `git restore --staged --worktree ${changelogPath}`;
     await step(
         runner,
         root,
-        ["commit", "-m", `chore: release ${version}`],
-        "CHANGELOG.md was modified and staged, but no commit was made.",
-        `Fix the cause (hook, signing, identity) and rerun, or undo with \`git restore --staged --worktree CHANGELOG.md\`.`,
+        ["add", changelogPath],
+        `${changelogPath} was modified.`,
+        `To undo: \`${restore}\`.`,
     );
     await step(
         runner,
         root,
-        ["tag", version],
+        ["commit", "-m", `chore(${id}): release ${version}`],
+        `${changelogPath} was modified and staged, but no commit was made.`,
+        `Fix the cause (hook, signing, identity) and rerun, or undo with \`${restore}\`.`,
+    );
+    await step(
+        runner,
+        root,
+        ["tag", tag],
         "The release commit exists locally but is not tagged.",
-        `Undo with \`git reset --hard HEAD~1\`, or fix the cause and run \`git tag ${version} && git push --atomic origin main ${version}\`.`,
+        `Undo with \`git reset --hard HEAD~1\`, or fix the cause and run \`git tag ${tag} && git push --atomic origin main ${tag}\`.`,
     );
     await step(
         runner,
         root,
-        ["push", "--atomic", "origin", "main", version],
+        ["push", "--atomic", "origin", "main", tag],
         "The release commit and tag exist locally but were not pushed.",
-        `Retry with \`git push --atomic origin main ${version}\`, or undo with \`git tag -d ${version}\` and \`git reset --hard HEAD~1\`.`,
+        `Retry with \`git push --atomic origin main ${tag}\`, or undo with \`git tag -d ${tag}\` and \`git reset --hard HEAD~1\`.`,
     );
-    console.log(`Released ${version}; CI will build and publish from the tag.`);
+    console.log(`Released ${tag}; CI will build and publish from the tag.`);
 }
 
 if (import.meta.main) {
     main(async () => {
-        await release(repoRoot(), parseReleaseArgs(process.argv.slice(2)));
+        const version = parseReleaseArgs(process.argv.slice(2));
+        const root = repoRoot();
+        const { id } = selectedPack(root);
+        await release(root, id, stripPackPrefix(id, version));
     });
 }

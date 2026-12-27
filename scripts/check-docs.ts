@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
+import { listPacks } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 
 const TROUBLESHOOTING = "docs/troubleshooting.md";
@@ -158,6 +159,7 @@ function markdownFiles(root: string): string[] {
         "AGENTS.md",
         "CONTRIBUTING.md",
         ".github/PULL_REQUEST_TEMPLATE.md",
+        ...listPacks(root).map((id) => `packs/${id}/README.md`),
     ].filter((f) => existsSync(join(root, f)));
     for (const p of walk(join(root, "docs"), (p) => p.endsWith(".md"))) {
         files.push(relative(root, p).split("\\").join("/"));
