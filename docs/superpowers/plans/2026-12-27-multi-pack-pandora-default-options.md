@@ -192,7 +192,7 @@ If this fails, fix it in the Pandora fork, or use a real `.minecraft` with links
 ### 3.2 Ship a small set of defaults
 
 - Capture with `/defaultoptions saveAll` in the dev instance, then reduce `options.txt` to deliberate choices. Minecraft fills in whatever is missing. Keep the `version:` line, so the file is not treated as coming from an ancient version.
-- Starting set: skip the tutorial, the multiplayer warning and the first-launch accessibility screen; auto-jump off. Leave language, GUI scale, render distance and fullscreen alone.
+- Starting set: skip the tutorial, the multiplayer warning and the first-launch accessibility screen; auto-jump off; GUI scale 3; master volume 60%. Leave language, render distance and fullscreen alone. Minecraft lowers the GUI scale by itself when the window is too small for it.
 - Resolve key conflicts between shipped mods in `keybindings.txt`.
 - Ship `servers.dat` only if the pack has a public server.
 - Defaults for client mods, such as Sodium, go in `config/defaultoptions/extra/config/`.
