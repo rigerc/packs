@@ -55,7 +55,7 @@ async function find(root: string, dir: string, query: string): Promise<void> {
 }
 
 export type ChangeDeps = {
-    pakku: (args: string[], opts?: { inherit?: boolean }) => Promise<RunResult>;
+    pakku: (args: string[], opts?: { inherit?: boolean; noInput?: boolean }) => Promise<RunResult>;
     log: (line: string) => void;
     env?: NodeJS.ProcessEnv;
 };
@@ -81,7 +81,8 @@ export async function changeMods(
     const sub = cmd === "update" ? ["update", ...(names.length ? names : ["-a"])] : [cmd, ...names];
     const args = yes ? ["-y", ...sub] : sub;
     try {
-        const r = await deps.pakku(args, { inherit: true });
+        // Pakku still asks for a missing slug with -y, which would hang a script.
+        const r = await deps.pakku(args, { inherit: true, noInput: yes });
         const changed = readFileSync(lockPath, "utf8") !== readFileSync(before, "utf8");
         if (r.code !== 0 && !changed) {
             throw new BastionError(`pakku ${args.join(" ")} failed (exit ${r.code})`, {

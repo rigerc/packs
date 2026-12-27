@@ -8,6 +8,67 @@
     },
     "projects": [
         {
+            "pakku_id": "Mj9sPMUVaw7q7GMF",
+            "type": "MOD",
+            "side": "BOTH",
+            "slug": {
+                "curseforge": "balm",
+                "modrinth": "balm"
+            },
+            "name": {
+                "curseforge": "Balm",
+                "modrinth": "Balm"
+            },
+            "id": {
+                "curseforge": "531761",
+                "modrinth": "MBAkmtvl"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "balm-neoforge-1.21.1-21.0.68.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10032/224/balm-neoforge-1.21.1-21.0.68.jar",
+                    "id": "10032224",
+                    "parent_id": "531761",
+                    "hashes": {
+                        "sha1": "be8a1146d9d551edb115096c3045711360775fb0",
+                        "md5": "19bbfcd94fb876e0f90f49861b718b14"
+                    },
+                    "required_dependencies": [],
+                    "size": 786009,
+                    "date_published": "2026-12-04T11:29:32.270Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "balm-neoforge-1.21.1-21.0.68.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/MBAkmtvl/versions/b9HO7oBA/balm-neoforge-1.21.1-21.0.68.jar",
+                    "id": "b9HO7oBA",
+                    "parent_id": "MBAkmtvl",
+                    "hashes": {
+                        "sha512": "a581c766b6a286e8534f7a5a18d12850e24f7665daa4a74c39bfb44c44cc93ba2b1e6f8ee3ef621040fde4436f17ab15a43741668eeee8f1b4774e0a99a0c760",
+                        "sha1": "be8a1146d9d551edb115096c3045711360775fb0"
+                    },
+                    "required_dependencies": [],
+                    "size": 786009,
+                    "date_published": "2026-12-04T11:29:01.351788Z"
+                }
+            ]
+        },
+        {
             "pakku_id": "Iabd02RVPIEfvmz3",
             "type": "MOD",
             "side": "BOTH",
@@ -135,6 +196,137 @@
                     "required_dependencies": [],
                     "size": 3481341,
                     "date_published": "2026-08-13T00:59:13.580122Z"
+                }
+            ]
+        },
+        {
+            "pakku_id": "GsN190wcZsqXQnbL",
+            "pakku_links": [
+                "Mj9sPMUVaw7q7GMF"
+            ],
+            "type": "MOD",
+            "side": "CLIENT",
+            "slug": {
+                "curseforge": "default-options",
+                "modrinth": "default-options"
+            },
+            "name": {
+                "curseforge": "Default Options",
+                "modrinth": "Default Options"
+            },
+            "id": {
+                "curseforge": "232131",
+                "modrinth": "WEg59z5b"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "defaultoptions-neoforge-1.21.1-21.1.8.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/8498/229/defaultoptions-neoforge-1.21.1-21.1.8.jar",
+                    "id": "8498229",
+                    "parent_id": "232131",
+                    "hashes": {
+                        "sha1": "d682687ec41236092c5206a21e2ed34bdb7f6b79",
+                        "md5": "54c2d449be5555c5dbb2cdb1b20ad81c"
+                    },
+                    "required_dependencies": [
+                        "531761"
+                    ],
+                    "size": 105507,
+                    "date_published": "2026-07-24T06:56:02.980Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "defaultoptions-neoforge-1.21.1-21.1.8.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/WEg59z5b/versions/1zt17WsC/defaultoptions-neoforge-1.21.1-21.1.8.jar",
+                    "id": "1zt17WsC",
+                    "parent_id": "WEg59z5b",
+                    "hashes": {
+                        "sha512": "29f66777068d92b1e149630d569441e5176ac40ec5cb4ee6c63c565aa7d475587a5097f59c433d69a39fd238b64902e2ba742b30c26419de901c86a3300b848e",
+                        "sha1": "d682687ec41236092c5206a21e2ed34bdb7f6b79"
+                    },
+                    "required_dependencies": [
+                        "MBAkmtvl"
+                    ],
+                    "size": 105507,
+                    "date_published": "2026-07-24T06:56:35.955822Z"
+                }
+            ]
+        },
+        {
+            "pakku_id": "6hGPPgpevQZBEC19",
+            "type": "MOD",
+            "side": "BOTH",
+            "slug": {
+                "curseforge": "distant-horizons",
+                "modrinth": "distanthorizons"
+            },
+            "name": {
+                "curseforge": "Distant Horizons: A Level of Detail mod",
+                "modrinth": "Distant Horizons"
+            },
+            "id": {
+                "curseforge": "508933",
+                "modrinth": "uCdwusMi"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "DistantHorizons-3.5.0-1.21.1-fabric-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "fabric",
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10567/583/DistantHorizons-3.5.0-1.21.1-fabric-neoforge.jar",
+                    "id": "10567583",
+                    "parent_id": "508933",
+                    "hashes": {
+                        "sha1": "796018fcae060183766e11ae803f8064c722b9e3",
+                        "md5": "5208a2c7d8e7d1696c81413cff855fa8"
+                    },
+                    "required_dependencies": [],
+                    "size": 30336220,
+                    "date_published": "2026-12-24T04:49:21.260Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "DistantHorizons-3.5.0-1.21.1-fabric-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "fabric",
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/uCdwusMi/versions/tEprc6zx/DistantHorizons-3.5.0-1.21.1-fabric-neoforge.jar",
+                    "id": "tEprc6zx",
+                    "parent_id": "uCdwusMi",
+                    "hashes": {
+                        "sha512": "0d939a77f8431c2c609617633b13c7fd9bc407c2a1c5fd73b8362e55c64705544e7bd2d0944f5c2069fce7cd081f7334f4e5a231cdc5cdaf156b7420e83e130b",
+                        "sha1": "796018fcae060183766e11ae803f8064c722b9e3"
+                    },
+                    "required_dependencies": [],
+                    "size": 30336220,
+                    "date_published": "2026-12-24T04:52:23.802333Z"
                 }
             ]
         },
@@ -908,6 +1100,76 @@
                     "required_dependencies": [],
                     "size": 1298426,
                     "date_published": "2026-12-08T16:07:21.200167Z"
+                }
+            ]
+        },
+        {
+            "pakku_id": "ScEKXNQFSAtY0kQG",
+            "pakku_links": [
+                "tnKNNKIQ3ZnMiurD",
+                "XDMGim3CmFmkVo1L",
+                "6hGPPgpevQZBEC19"
+            ],
+            "type": "MOD",
+            "side": "BOTH",
+            "slug": {
+                "curseforge": "turbo-for-distant-horizons",
+                "modrinth": "turbo-for-distant-horizons"
+            },
+            "name": {
+                "curseforge": "Turbo for Distant Horizons",
+                "modrinth": "Turbo for Distant Horizons"
+            },
+            "id": {
+                "curseforge": "1734835",
+                "modrinth": "hPK04GEA"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "dhturbo-neoforge-1.21.1-1.7.2.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10636/792/dhturbo-neoforge-1.21.1-1.7.2.jar",
+                    "id": "10636792",
+                    "parent_id": "1734835",
+                    "hashes": {
+                        "sha1": "9f846628eae4293c489dae0e1f07652b6c91a844",
+                        "md5": "fda8f45a2288f6d27aa61fde59901b31"
+                    },
+                    "required_dependencies": [
+                        "508933"
+                    ],
+                    "size": 793755,
+                    "date_published": "2026-12-26T23:03:34.287Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "dhturbo-neoforge-1.21.1-1.7.2.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/hPK04GEA/versions/rPnr3GJW/dhturbo-neoforge-1.21.1-1.7.2.jar",
+                    "id": "rPnr3GJW",
+                    "parent_id": "hPK04GEA",
+                    "hashes": {
+                        "sha512": "d7574b930f246a5a5a5a3f139f1b4188a00423f61cdb9f9c6caa8f71e985f7d41f381032a63e9fc58d8edd7ba0c5064c4056240dd757b5202be94c48d4f9128e",
+                        "sha1": "9f846628eae4293c489dae0e1f07652b6c91a844"
+                    },
+                    "required_dependencies": [
+                        "uCdwusMi"
+                    ],
+                    "size": 793755,
+                    "date_published": "2026-12-26T23:03:36.345932Z"
                 }
             ]
         },

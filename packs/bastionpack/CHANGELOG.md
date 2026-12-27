@@ -9,6 +9,8 @@ All notable changes to this modpack are documented here. The format follows [Kee
 - `task play` and `task pandora:link` run the pack in PandoraLauncher from the repository, linked to the pack folder.
 - Guide for shipping default game options, and `task doctor` checks for them.
 - KubeJS's local web server is off; `task build` refuses a file that enables it or holds its token.
+- Default Options: a new install starts with GUI scale 3, 60% master volume, auto-jump off, and without the tutorial, the multiplayer warning and the accessibility screen. Options a player already has are never overwritten.
+- Distant Horizons and Turbo for Distant Horizons (DHTurbo): terrain is visible far beyond the render distance.
 - The pack also builds a CurseForge zip: every mod is linked on Modrinth and CurseForge.
 
 ### Changed
