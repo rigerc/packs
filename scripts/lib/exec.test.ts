@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { run, startDetached } from "./exec.ts";
+import { run, spawnLines, startDetached } from "./exec.ts";
 
 const win = { skip: process.platform !== "win32" };
 
@@ -60,4 +60,30 @@ test("startDetached rejects a program that does not exist", async () => {
         startDetached("bastion-no-such-program", [], { settleMs: 30_000 }),
         /was not found/,
     );
+});
+
+test("spawnLines talks to a child line by line", async () => {
+    const child = spawnLines(process.execPath, [
+        "-e",
+        'process.stdout.write("rea");process.stdout.write("dy\\n");process.stdin.once("data",d=>{process.stderr.write("got "+d.toString().trim());process.exit(3)})',
+    ]);
+    const lines: string[] = [];
+    const ready = new Promise<void>((resolve) => {
+        child.onLine((l) => {
+            lines.push(l);
+            if (l === "ready") resolve();
+        });
+    });
+    await ready;
+    child.send("stop");
+    assert.equal(await child.exit, 3);
+    assert.deepEqual(lines, ["ready", "got stop"]);
+    child.send("too late");
+});
+
+test("spawnLines can kill a child and reports a missing tool", async () => {
+    const child = spawnLines(process.execPath, ["-e", "setInterval(()=>{}, 1000)"]);
+    child.kill();
+    assert.notEqual(await child.exit, 0);
+    await assert.rejects(async () => spawnLines("no-such-tool-xyz", []).exit, /was not found/);
 });

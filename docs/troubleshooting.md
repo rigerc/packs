@@ -547,6 +547,86 @@ The development instance is `<id>-dev` in PandoraLauncher's data folder: `PANDOR
 - Cause: usually a mod that cannot load on a dedicated server (client-only mod with the wrong side), a missing dependency, or too little memory. A transient installer download error can also cause it.
 - Fix: read the log tail and crash report in the output. If a mod is client-only, fix its `side` ([wrong-mod-side](guides/wrong-mod-side.md)). Then `task build` and `task server:smoke`. Re-run once for network errors.
 
+## World pregeneration
+
+### Pregen usage
+
+- Symptom: `is not a valid world name`, `--radius is in chunks …`, or another message with the usage line.
+- Cause: a wrong name or option.
+- Fix: names use letters, digits, `-` and `_`; the radius is at least 32 chunks. See the [guide](guides/pregenerate-world.md).
+
+### Pregen needs Distant Horizons
+
+- Symptom: `This pack has no Distant Horizons on its server side`.
+- Cause: the mod is not in the lock, is on side `CLIENT`, or is not exported.
+- Fix: `task mods:add PACK=<id> -- distanthorizons` and keep its side `BOTH` ([wrong-mod-side](guides/wrong-mod-side.md)).
+
+### Pregen world exists
+
+- Symptom: `… already exists`.
+- Cause: a world or zip of that name is there. It is never replaced.
+- Fix: choose another name, or move it away yourself.
+
+### Pregen options conflict
+
+- Symptom: `The unfinished world differs in: …` or `holds a world without its record`.
+- Cause: an unfinished world of that name was started with other settings or mods.
+- Fix: run it with the old settings (or leave them out), choose another name, or delete `packs/<id>/build/pregen/<name>/`.
+
+### Pregen already running
+
+- Symptom: `Another run … is working on this world`.
+- Cause: a second command for the same name.
+- Fix: wait for the first one. If no such run exists, delete the `pregen.pid` file named in the message.
+
+### Pregen disk space
+
+- Symptom: `About … GB of free space is needed`.
+- Cause: about 20 KB per chunk, twice with `--zip`, plus 3 GB spare.
+- Fix: choose a smaller `--radius` or free space.
+
+### Pregen NeoForge download
+
+- Symptom: `Cannot get the checksum of …`, a download error, or `The NeoForge installer failed`.
+- Cause: no network, or the Maven repository of NeoForge is unreachable.
+- Fix: run the same command again.
+
+### Pregen server failed
+
+- Symptom: `The server exited`, `did not start`, `did not answer`, `did not take the setting` or `Distant Horizons stopped`.
+- Cause: the server crashed, usually because of a mod, too little memory or an incompatible Distant Horizons version.
+- Fix: read the lines in the message and `packs/<id>/build/pregen/<name>/server/logs/latest.log`, fix the cause (`--memory 6G` for big packs), then run the same command. Changed mods need a new name or a deleted work folder.
+
+### Pregen stalled
+
+- Symptom: `Distant Horizons made no progress for 10 minutes`.
+- Cause: the pregeneration froze; restarting it did not help.
+- Fix: run the same command again; it continues.
+
+### Pregen incomplete
+
+- Symptom: `N of M chunks … are not finished`.
+- Cause: chunks were not saved. Distant Horizons skips chunks whose distant terrain already exists.
+- Fix: run the same command again, which loads a few missing chunks. If most are missing, delete the work folder and start over.
+
+### Pregen region format
+
+- Symptom: `Chunk … has unknown compression`.
+- Cause: a mod or config changed how region files are written, for example to LZ4.
+- Fix: remove that setting, delete the work folder and generate again.
+
+### Pregen zip too large
+
+- Symptom: `… is too large for a zip file`.
+- Cause: zip files made here stop at 4 GB and 65,535 files.
+- Fix: leave out `--zip` and pack the folder from `saves/` with another tool.
+
+### Pregen deliver failed
+
+- Symptom: `Cannot move the world to …`.
+- Cause: `saves/` is on another drive than the pack, or is not writable.
+- Fix: move the world folder named in the hint into `saves/` yourself.
+
 ## Docs
 
 ### Docs check failed

@@ -58,6 +58,12 @@ On a multiplatform pack `mods:add`, `mods:link` and `mods:update` need a [CurseF
 | `task publish:modrinth -- ...`   | pack: upload the built `.mrpack`. Flags: `--dry-run`, `--skip-existing`, `--version x.y.z`. Reads `.env` and the pack's `pack.json`.       |
 | `task publish:curseforge -- ...` | pack: upload the built CurseForge zip once per release. Flags: `--dry-run`, `--version x.y.z`. Reads `.env`; needs `gh` for a real upload. |
 
+## Worlds
+
+| Task                          | Does                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `task world:pregen -- <name>` | pack: make a [pregenerated world](../guides/pregenerate-world.md) in `packs/<id>/saves/<name>`. Flags: `--radius 64`, `--seed S`, `--dimension <id>` (repeatable), `--zip`, `--memory 4G`. |
+
 ## Local server
 
 One server runs at a time; each pack keeps its own world.

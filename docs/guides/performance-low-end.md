@@ -35,6 +35,7 @@ Not in the template because they are client-only visuals, alpha, or a matter of 
 
 ## Other fixes
 
+- Generate the terrain beforehand, so playing does not have to: [pregenerate a world](pregenerate-world.md).
 - Lower render distance (8 to 10) and simulation distance (5 to 8).
 - Profile before guessing: run `/spark profiler` in game.
 - Many added mods raise startup time; remove what you do not need with `task mods:rm PACK=<id> -- <slug>`.

@@ -12,6 +12,10 @@ Use this when you want to play the pack or join its server, and you do not need 
 
 Give the game at least 4 GB of RAM (6 GB for bigger packs). The launchers bring their own Java 21.
 
+## Install a shared world
+
+If the pack's author sends you a world as a zip file, unpack it into the `saves/` folder of an instance with the same pack version (open the instance's folder from your launcher). The world then appears under Singleplayer.
+
 ## Join the server
 
 1. Use **exactly the same pack version** as the server. Update the instance when a new version is announced.

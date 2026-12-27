@@ -26,7 +26,7 @@ Guide for AI coding agents (and humans) working in this repository. BastionPack 
 
 Run `task --list` for the live list. Details: `docs/reference/tasks.md`.
 
-`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `pandora:link`, `play`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `mods:link`, `release`, `publish:modrinth`, `publish:curseforge`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
+`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `pandora:link`, `play`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `mods:link`, `world:pregen`, `release`, `publish:modrinth`, `publish:curseforge`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
 
 Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pack; otherwise they stop. `task doctor ALL=true` checks every pack. Pack IDs are permanent (release tags, world volumes and links use them).
 
