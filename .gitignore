@@ -16,6 +16,9 @@ server/*.env
 server/backups/
 .probe/
 
+# Checkouts of coding agents
+.claude/worktrees/
+
 # VSCode
 !/.vscode/*.code-workspace
 /.vscode/*
