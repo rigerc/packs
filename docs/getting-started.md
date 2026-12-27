@@ -73,6 +73,8 @@ task setup PACK=my-pack
 
 `task doctor` cross-checks the mod's side against Modrinth; if it prints a `pakku.json` snippet, apply it ([wrong-mod-side](guides/wrong-mod-side.md)). `task setup` downloads the new jar.
 
+To play with terrain already generated, see [pregenerate a world](guides/pregenerate-world.md).
+
 ## 5. Configure the GitHub repository
 
 Once, in the repository settings:

@@ -122,6 +122,14 @@ tasks:
         cmds:
             - node scripts/mods.ts update {{.CLI_ARGS}}
 
+    world:pregen:
+        desc: "Make a pregenerated world to play: task world:pregen PACK=<id> -- <name> [--radius 64] [--seed S] [--dimension d] [--zip]"
+        env:
+            TASK_PACK: "{{.PACK}}"
+            PACK_CWD: "{{.USER_WORKING_DIR}}"
+        cmds:
+            - node scripts/pregen.ts {{.CLI_ARGS}}
+
     release:
         desc: "Cut a release (changelog, commit, tag <id>/x.y.z, push): task release PACK=<id> -- x.y.z"
         env:

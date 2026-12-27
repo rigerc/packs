@@ -52,6 +52,12 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 | `task release -- x.y.z`        | pack: validate, promote its changelog, commit, tag `<id>/x.y.z` and push.                                                            |
 | `task publish:modrinth -- ...` | pack: upload the built `.mrpack`. Flags: `--dry-run`, `--skip-existing`, `--version x.y.z`. Reads `.env` and the pack's `pack.json`. |
 
+## Worlds
+
+| Task                          | Does                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `task world:pregen -- <name>` | pack: make a [pregenerated world](../guides/pregenerate-world.md) in `packs/<id>/saves/<name>`. Flags: `--radius 64`, `--seed S`, `--dimension <id>` (repeatable), `--zip`, `--memory 4G`. |
+
 ## Local server
 
 One server runs at a time; each pack keeps its own world.

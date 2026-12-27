@@ -48,29 +48,32 @@ function missing(cmd: string): BastionError {
     });
 }
 
+interface Launch {
+    file: string;
+    argv: string[];
+    env: NodeJS.ProcessEnv;
+    verbatim: boolean;
+}
+
+/** How to start `cmd` on this platform: on Windows, PATH lookup and the cmd.exe detour for batch files. */
+function launch(cmd: string, args: string[], extraEnv?: NodeJS.ProcessEnv): Launch {
+    const env = { ...process.env, ...extraEnv };
+    if (process.platform !== "win32") return { file: cmd, argv: args, env, verbatim: false };
+    const resolved = resolveWindows(cmd, env);
+    if (!resolved) throw missing(cmd);
+    if (!/\.(cmd|bat)$/i.test(resolved)) {
+        return { file: resolved, argv: args, env, verbatim: false };
+    }
+    const line = [escapeForCmd(resolved, false), ...args.map((a) => escapeForCmd(a, true))].join(
+        " ",
+    );
+    const argv = ["/d", "/s", "/c", `"${line}"`];
+    return { file: env.ComSpec ?? "cmd.exe", argv, env, verbatim: true };
+}
+
 export function run(cmd: string, args: string[], opts: RunOptions = {}): Promise<RunResult> {
     return new Promise((resolve, reject) => {
-        const env = { ...process.env, ...opts.env };
-        let file = cmd;
-        let argv = args;
-        let verbatim = false;
-        if (process.platform === "win32") {
-            const resolved = resolveWindows(cmd, env);
-            if (!resolved) {
-                reject(missing(cmd));
-                return;
-            }
-            file = resolved;
-            if (/\.(cmd|bat)$/i.test(resolved)) {
-                const line = [
-                    escapeForCmd(resolved, false),
-                    ...args.map((a) => escapeForCmd(a, true)),
-                ].join(" ");
-                file = env.ComSpec ?? "cmd.exe";
-                argv = ["/d", "/s", "/c", `"${line}"`];
-                verbatim = true;
-            }
-        }
+        const { file, argv, env, verbatim } = launch(cmd, args, opts.env);
         const child = spawn(file, argv, {
             cwd: opts.cwd,
             env,
@@ -86,4 +89,71 @@ export function run(cmd: string, args: string[], opts: RunOptions = {}): Promise
         });
         child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
     });
+}
+
+/** A child that is talked to through its console. */
+export interface LineProcess {
+    /** Writes one line to its input; ignored once it has exited. */
+    send(line: string): void;
+    /** Every complete line of stdout and stderr. */
+    onLine(listener: (line: string) => void): void;
+    /** Resolves with the exit code, or rejects when it could not be started. */
+    exit: Promise<number>;
+    kill(): void;
+}
+
+/**
+ * Starts a child in its own process group, so that Ctrl+C in the terminal reaches only this
+ * script, which can then stop the child properly. It is killed if this script exits first.
+ */
+export function spawnLines(
+    cmd: string,
+    args: string[],
+    opts: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
+): LineProcess {
+    const { file, argv, env, verbatim } = launch(cmd, args, opts.env);
+    const child = spawn(file, argv, {
+        cwd: opts.cwd,
+        env,
+        stdio: ["pipe", "pipe", "pipe"],
+        detached: true,
+        windowsHide: true,
+        windowsVerbatimArguments: verbatim,
+    });
+    const listeners: ((line: string) => void)[] = [];
+    for (const stream of [child.stdout, child.stderr]) {
+        let rest = "";
+        stream.setEncoding("utf8");
+        stream.on("data", (data: string) => {
+            const lines = (rest + data).split(/\r?\n/);
+            rest = lines.pop()!;
+            for (const line of lines) for (const fn of listeners) fn(line);
+        });
+        stream.on("end", () => {
+            if (rest) for (const fn of listeners) fn(rest);
+        });
+    }
+    // A write that races the child's exit must not crash the script.
+    child.stdin.on("error", () => {});
+    const kill = () => void child.kill("SIGKILL");
+    process.once("exit", kill);
+    const exit = new Promise<number>((resolve, reject) => {
+        child.on("error", (err: NodeJS.ErrnoException) => {
+            process.removeListener("exit", kill);
+            reject(err.code === "ENOENT" ? missing(cmd) : err);
+        });
+        child.on("close", (code) => {
+            process.removeListener("exit", kill);
+            resolve(code ?? 1);
+        });
+    });
+    exit.catch(() => {});
+    return {
+        send: (line) => {
+            if (child.stdin.writable) child.stdin.write(`${line}\n`);
+        },
+        onLine: (fn) => void listeners.push(fn),
+        exit,
+        kill,
+    };
 }
