@@ -12,6 +12,8 @@ import {
     type ProjectSide,
 } from "./lib/lock.ts";
 import { createModrinthClient, defaultUserAgent, type ModrinthProject } from "./lib/modrinth.ts";
+import { readPackMeta } from "./lib/pack-meta.ts";
+import { listPacks, resolvePack, selectedPack, type Pack } from "./lib/packs.ts";
 import { verifySha256 } from "./lib/pakku.ts";
 import { repoRoot } from "./lib/paths.ts";
 import { checkInstanceLayout, mmcPackMatches } from "./prism.ts";
@@ -138,7 +140,7 @@ export function checkCrashAssistant(root: string, lock: PakkuLock): Finding[] {
     if (!lock.projects.some((p) => p.slug["modrinth"] === "crash-assistant")) return [];
     if (!existsSync(file)) return [];
     const cfg = parseCrashAssistantConfig(readFileSync(file, "utf8"));
-    const fix = `run \`task init\`, or edit ${CA_CONFIG}`;
+    const fix = `edit ${CA_CONFIG} in the pack folder`;
     const findings: Finding[] = [];
     if (!cfg.creators?.length || cfg.creators.includes("CHANGE_ME")) {
         findings.push({
@@ -263,17 +265,21 @@ async function safe(name: string, fn: () => Finding[] | Promise<Finding[]>): Pro
     }
 }
 
-export async function runDoctor(root: string): Promise<Finding[]> {
-    const findings = await safe("tool", () => toolChecks(root));
+async function packChecks(root: string, pack: Pack): Promise<Finding[]> {
+    const findings: Finding[] = [];
     let lock: PakkuLock | undefined;
     let config: PakkuConfig | undefined;
     findings.push(
         ...(await safe("pakku-lock.json", () => {
-            lock = readLock(root);
+            lock = readLock(pack.dir);
             return [];
         })),
         ...(await safe("pakku.json", () => {
-            config = readConfig(root);
+            config = readConfig(pack.dir);
+            return [];
+        })),
+        ...(await safe("pack.json", () => {
+            readPackMeta(pack.dir);
             return [];
         })),
     );
@@ -284,11 +290,11 @@ export async function runDoctor(root: string): Promise<Finding[]> {
     });
     if (lock) {
         const l = lock;
-        findings.push(...(await safe("Prism", () => [prismCheck(root, l)])));
+        findings.push(...(await safe("Prism", () => [prismCheck(pack.dir, l)])));
     } else findings.push(skipped("Prism"));
     if (config) {
         const c = config;
-        findings.push(...(await safe("overrides", () => findDuplicateOverrides(root, c))));
+        findings.push(...(await safe("overrides", () => findDuplicateOverrides(pack.dir, c))));
     } else findings.push(skipped("Overrides"));
     if (!lock || !config) {
         findings.push(skipped("Config projects"), skipped("Modrinth side"));
@@ -297,7 +303,7 @@ export async function runDoctor(root: string): Promise<Finding[]> {
     const l = lock;
     const c = config;
     findings.push(...(await safe("config projects", () => checkConfigProjects(l, c))));
-    findings.push(...(await safe("Crash Assistant", () => checkCrashAssistant(root, l))));
+    findings.push(...(await safe("Crash Assistant", () => checkCrashAssistant(pack.dir, l))));
 
     const ids = l.projects
         .map((p) => p.id["modrinth"] ?? p.slug["modrinth"])
@@ -318,6 +324,20 @@ export async function runDoctor(root: string): Promise<Finding[]> {
     return findings;
 }
 
+/** Checks the tools once, then each given pack; messages name the pack when there are several. */
+export async function runDoctor(root: string, packs: Pack[]): Promise<Finding[]> {
+    const findings = await safe("tool", () => toolChecks(root));
+    for (const pack of packs) {
+        const own = await packChecks(root, pack);
+        findings.push(
+            ...(packs.length > 1
+                ? own.map((f) => ({ ...f, message: `${pack.id}: ${f.message}` }))
+                : own),
+        );
+    }
+    return findings;
+}
+
 const MARK = { ok: "✔", warn: "!", error: "✖" } as const;
 
 export function formatFinding(f: Finding): string {
@@ -326,7 +346,12 @@ export function formatFinding(f: Finding): string {
 
 if (import.meta.main) {
     main(async () => {
-        const findings = await runDoctor(repoRoot());
+        const root = repoRoot();
+        const packs =
+            process.env["DOCTOR_ALL"] === "true"
+                ? listPacks(root).map((id) => resolvePack({ root, pack: id }))
+                : [selectedPack(root)];
+        const findings = await runDoctor(root, packs);
         for (const f of findings) console.log(formatFinding(f));
         if (findings.some((f) => f.level === "error")) process.exitCode = 1;
     });

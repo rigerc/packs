@@ -2,53 +2,67 @@
 
 Use this when you need the exact name or arguments of a command. `task --list` is the live source; this page groups the same tasks. Arguments after `--` go to the script.
 
-## Setup
+## Choosing a pack
 
-| Task                 | Does                                                                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `task setup`         | Install npm dependencies, download the pinned Pakku (checksum verified), fetch mods, enable git hooks. Idempotent.                         |
-| `task init`          | Turn the template into your pack. Flags: `--name N --author A --description D --modrinth-slug S --creators NICKS --help-link URL --force`. |
-| `task doctor`        | Diagnose tools, `pakku.jar`, Prism sync, mod sides, duplicate overrides. Each finding links to the docs.                                   |
-| `task hooks:install` | Enable the repo git hooks (`.githooks`).                                                                                                   |
-| `task setup:prism`   | Write `instance.cfg` and `mmc-pack.json` for the Prism instance. Close Prism first.                                                        |
-| `task prism:sync`    | Rewrite only `mmc-pack.json` from `pakku-lock.json` after a Minecraft or NeoForge bump.                                                    |
+Tasks marked "pack" act on one pack under `packs/`:
+
+1. `PACK=<id>` (put it before `--`), for example `task mods:add PACK=bastionpack -- jei`.
+2. Else the pack folder you are in.
+3. Else the only pack.
+4. Else they stop with [pack not selected](../troubleshooting.md#pack-not-selected).
+
+The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 3 applies. Pack IDs are permanent.
+
+## Setup and packs
+
+| Task                     | Does                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `task setup`             | Install npm dependencies, download the pinned Pakku (checksum verified), enable git hooks, fetch the mods of the selected or only pack. Idempotent.    |
+| `task packs:list`        | ID, name, Minecraft and loader version and latest release of every pack.                                                                               |
+| `task packs:new -- <id>` | Create a pack from another. Flags: `--from <id>` (default `bastionpack`), `--name N`, `--author A`, `--creators NICKS`, `--description D`.             |
+| `task doctor`            | pack: diagnose tools, `pakku.jar`, mod sides, duplicate overrides. `ALL=true` checks every pack. Each finding links to the docs.                       |
+| `task hooks:install`     | Enable the repo git hooks (`.githooks`).                                                                                                               |
+| `task setup:prism`       | pack: write `instance.cfg` and `mmc-pack.json`. Does not work with the `packs/` layout; [link by hand](../getting-started.md#3-link-a-prism-instance). |
+| `task prism:sync`        | pack: rewrite only `mmc-pack.json`. Same limit as `setup:prism`.                                                                                       |
 
 ## Mods
 
-| Task                         | Does                                               |
-| ---------------------------- | -------------------------------------------------- |
-| `task mods:find -- <query>`  | Search Modrinth for mods compatible with the pack. |
-| `task mods:add -- <slug...>` | Add mods through Pakku and print the lock diff.    |
-| `task mods:rm -- <slug...>`  | Remove mods and print the lock diff.               |
-| `task mods:update`           | Update all mods, or only `-- <slug...>`.           |
+| Task                         | Does                                                     |
+| ---------------------------- | -------------------------------------------------------- |
+| `task mods:find -- <query>`  | pack: search Modrinth for mods compatible with the pack. |
+| `task mods:add -- <slug...>` | pack: add mods through Pakku and print the lock diff.    |
+| `task mods:rm -- <slug...>`  | pack: remove mods and print the lock diff.               |
+| `task mods:update`           | pack: update all mods, or only `-- <slug...>`.           |
 
 ## Quality
 
-| Task                | Does                                                                 |
-| ------------------- | -------------------------------------------------------------------- |
-| `task check`        | oxfmt check, oxlint, tsc, and the docs check.                        |
-| `task fix`          | Apply oxfmt and oxlint fixes.                                        |
-| `task test`         | Run script and lint-plugin tests.                                    |
-| `task check:types`  | Type-check KubeJS against ProbeJS typings (opt-in, needs `.probe/`). |
-| `task check:staged` | What the pre-commit hook runs (the full `check`).                    |
+| Task                | Does                                                                       |
+| ------------------- | -------------------------------------------------------------------------- |
+| `task check`        | oxfmt check, oxlint, tsc, and the docs check.                              |
+| `task fix`          | Apply oxfmt and oxlint fixes.                                              |
+| `task test`         | Run script and lint-plugin tests.                                          |
+| `task check:types`  | pack: type-check KubeJS against ProbeJS typings (opt-in, needs `.probe/`). |
+| `task check:staged` | What the pre-commit hook runs (the full `check`).                          |
 
 ## Build and release
 
-| Task                           | Does                                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `task build`                   | Build the `.mrpack` into `build/` (dev version; `VERSION=x.y.z`; `SERVERPACK=true` adds the server zip). |
-| `task release -- x.y.z`        | Validate, promote the changelog, commit, tag and push.                                                   |
-| `task publish:modrinth -- ...` | Upload the built `.mrpack`. Flags: `--dry-run`, `--skip-existing`, `--version x.y.z`. Reads `.env`.      |
+| Task                           | Does                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `task build`                   | pack: build the `.mrpack` into `packs/<id>/build/` (dev version; `VERSION=x.y.z`; `SERVERPACK=true` adds the server zip).            |
+| `task release -- x.y.z`        | pack: validate, promote its changelog, commit, tag `<id>/x.y.z` and push.                                                            |
+| `task publish:modrinth -- ...` | pack: upload the built `.mrpack`. Flags: `--dry-run`, `--skip-existing`, `--version x.y.z`. Reads `.env` and the pack's `pack.json`. |
 
 ## Local server
 
-| Task                 | Does                                                                                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `task server:up`     | Build the dev pack and start server + playit (`SERVER_USE_ENV_PACK=true` skips the build; `AUTH_SERVER` in `server/.env` enables Ely.by and other auth servers). |
-| `task server:down`   | Stop them.                                                                                                                                                       |
-| `task server:logs`   | Follow the logs.                                                                                                                                                 |
-| `task server:update` | Pull images and force a modpack resync.                                                                                                                          |
-| `task server:smoke`  | Boot a throwaway server from the built `.mrpack` and wait for the ready line.                                                                                    |
+One server runs at a time; each pack keeps its own world.
+
+| Task                 | Does                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `task server:up`     | pack: build the dev pack and start server + playit (`SERVER_USE_ENV_PACK=true` skips the build; `AUTH_SERVER` in `server/.env` enables Ely.by and other auth servers). |
+| `task server:down`   | pack: stop them.                                                                                                                                                       |
+| `task server:logs`   | pack: follow the logs.                                                                                                                                                 |
+| `task server:update` | pack: pull images and force a modpack resync.                                                                                                                          |
+| `task server:smoke`  | pack: boot a throwaway server from the built `.mrpack` and wait for the ready line.                                                                                    |
 
 ## Verify it worked
 

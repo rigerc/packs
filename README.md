@@ -2,34 +2,38 @@
 
 # BastionPack
 
-A Minecraft 1.21.1 NeoForge modpack template for packdevs who publish on **Modrinth**. Reliable, robust, easy to troubleshoot: when something goes wrong, the tooling says what happened and links to the fix.
+A Minecraft 1.21.1 NeoForge modpack template for packdevs who publish on **Modrinth**. One repository holds one or more packs under `packs/<id>/`. Reliable, robust, easy to troubleshoot: when something goes wrong, the tooling says what happened and links to the fix.
 
 BastionPack is derived from [PanPack](https://github.com/ThePansmith/PanPack) by ThePansmith (LGPL-3.0). Thanks to the PanPack authors for the original template and ideas.
 
 ## Features
 
-- **Modrinth first**: `task build` produces a `.mrpack`; `task release -- x.y.z` tags and CI publishes (GitHub Release, Modrinth, optional Discord). CurseForge is supported but off by default.
-- **One source of truth**: the client pack and the server are built from the same `pakku-lock.json`, so their mod lists cannot diverge.
-- **One command per action**: `task --list` shows everything: setup, add a mod, check, build, run a server, release.
+- **Modrinth first**: `task build` produces a `.mrpack`; `task release PACK=<id> -- x.y.z` tags and CI publishes (GitHub Release, Modrinth, optional Discord). CurseForge is supported but off by default.
+- **Several packs**: each pack is complete, has its own version, changelog and server world, and `task packs:new` creates one from another.
+- **One source of truth**: for each pack, the client and the server are built from the same `pakku-lock.json`, so their mod lists cannot diverge.
+- **One command per action**: `task --list` shows everything: setup, new pack, add a mod, check, build, run a server, release.
 - **Pinned and verified tools**: Pakku is pinned with a SHA-256; Java, Node and Task come from `mise`.
-- **`task doctor`**: checks your tools, the Prism instance, mod sides against Modrinth and override paths.
-- **Server smoke test** in CI: a real `itzg/minecraft-server` boots the built pack before anything is published.
-- **Weekly mod-update PR** with a readable diff and the smoke-test result.
+- **`task doctor`**: checks your tools, mod sides against Modrinth and override paths.
+- **Server smoke test** in CI: a real `itzg/minecraft-server` boots each changed pack before anything is published.
+- **Weekly mod-update PR** per pack with a readable diff and the smoke-test result.
 - **Local server** with Docker and playit.gg: `task server:up`.
 - **Batteries included**: Sodium, ModernFix, FerriteCore, ImmediatelyFast, EntityCulling, Lithium, KubeJS, JEI, Jade and more.
 
 ## 5-minute start
 
-Clone into a Prism instance (`<Prism>/instances/<name>/minecraft`), then:
+Clone your repository anywhere, then:
 
 ```sh
 mise install
 task setup
-task init
-task setup:prism
+task packs:new -- my-pack --name "My Pack" --author "You" --creators YourMinecraftName
+task setup PACK=my-pack
+task build PACK=my-pack
 ```
 
-Then, in your GitHub repository, tick Settings, Actions, General, **Allow GitHub Actions to create and approve pull requests** so the weekly mod-update PR works. Open Prism and press Play. Add a mod with `task mods:add -- <slug>`. Full walkthrough: [docs/getting-started.md](docs/getting-started.md).
+Import `packs/my-pack/build/modrinth/*.mrpack` in your launcher to play it. Then, in your GitHub repository, tick Settings, Actions, General, **Allow GitHub Actions to create and approve pull requests** so the weekly mod-update PR works. Add a mod with `task mods:add PACK=my-pack -- <slug>`.
+
+`PACK=<id>` picks the pack; you can leave it out inside `packs/<id>/` or when there is only one pack. The ID is permanent. Full walkthrough: [docs/getting-started.md](docs/getting-started.md).
 
 ## Documentation
 

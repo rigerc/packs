@@ -18,10 +18,11 @@ intro
 `;
 const emptyMd = "# Changelog\n\n## [Unreleased]\n";
 const ok = {
+    id: "tea",
     version: "0.2.0",
     branch: "main",
     clean: true,
-    tags: ["0.1.0"],
+    tags: ["tea/0.1.0"],
     changelog: md,
 };
 
@@ -57,11 +58,18 @@ test("validateRelease rejects a dirty tree", () =>
 test("validateRelease rejects non-main branch", () =>
     assert.throws(() => validateRelease({ ...ok, branch: "dev" }), /main/));
 test("validateRelease rejects an existing tag", () =>
-    assert.throws(() => validateRelease({ ...ok, tags: ["0.2.0"] }), /exists/));
+    assert.throws(() => validateRelease({ ...ok, tags: ["tea/0.2.0"] }), /exists/));
 test("validateRelease rejects version not above previous", () =>
-    assert.throws(() => validateRelease({ ...ok, version: "0.1.0", tags: ["0.2.0"] }), /greater/));
+    assert.throws(
+        () => validateRelease({ ...ok, version: "0.1.0", tags: ["tea/0.2.0"] }),
+        /greater/,
+    ));
 test("validateRelease ignores non-semver tags and allows the first release", () => {
-    validateRelease({ ...ok, version: "0.1.0", tags: ["v0.5.0", "latest", "1.3.3x"] });
+    validateRelease({
+        ...ok,
+        version: "0.1.0",
+        tags: ["tea/v0.5.0", "coffee/0.5.0", "0.5.0", "tea/1.3.3x"],
+    });
     validateRelease({ ...ok, version: "0.1.0", tags: [] });
 });
 test("validateRelease rejects empty Unreleased", () =>

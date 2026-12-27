@@ -5,6 +5,7 @@ import { readLock } from "./lib/lock.ts";
 import { createModrinthClient, defaultUserAgent, formatSearchTable } from "./lib/modrinth.ts";
 import type { RunResult } from "./lib/exec.ts";
 import { pakku } from "./lib/pakku.ts";
+import { selectedPack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 
 const USAGE_DOCS = "docs/troubleshooting.md#mods-usage";
@@ -28,8 +29,8 @@ export function parseModsArgs(argv: string[]): ModsCommand {
     return { cmd, rest };
 }
 
-async function find(root: string, query: string): Promise<void> {
-    const lock = readLock(root);
+async function find(root: string, dir: string, query: string): Promise<void> {
+    const lock = readLock(dir);
     const gameVersion = lock.mc_versions[0];
     const loader = Object.keys(lock.loaders)[0];
     if (!gameVersion || !loader) {
@@ -56,14 +57,17 @@ export type ChangeDeps = {
 };
 
 export async function changeMods(
-    root: string,
+    dir: string,
     cmd: "add" | "rm" | "update",
     rest: string[],
-    deps: ChangeDeps = { pakku, log: console.log },
+    deps: ChangeDeps = {
+        pakku: (args, opts) => pakku(args, { ...opts, cwd: dir }),
+        log: console.log,
+    },
 ): Promise<void> {
-    readLock(root); // validates the lock exists and is well-formed
-    const lockPath = join(root, "pakku-lock.json");
-    const before = join(root, "build", ".lock-before.json");
+    readLock(dir); // validates the lock exists and is well-formed
+    const lockPath = join(dir, "pakku-lock.json");
+    const before = join(dir, "build", ".lock-before.json");
     mkdirSync(dirname(before), { recursive: true });
     copyFileSync(lockPath, before);
     const args = cmd === "update" ? ["update", ...(rest.length ? rest : ["-a"])] : [cmd, ...rest];
@@ -88,7 +92,7 @@ export async function changeMods(
             throw new BastionError(
                 `pakku ${args.join(" ")} failed (exit ${r.code}) after changing the lock`,
                 {
-                    hint: "review the diff above; `git checkout pakku-lock.json pakku.json` to undo",
+                    hint: "review the diff above; `git checkout pakku-lock.json pakku.json` in the pack folder undoes it",
                     docs: "docs/troubleshooting.md#mods-pakku-failed",
                 },
             );
@@ -102,7 +106,8 @@ if (import.meta.main) {
     main(async () => {
         const { cmd, rest } = parseModsArgs(process.argv.slice(2));
         const root = repoRoot();
-        if (cmd === "find") await find(root, rest.join(" "));
-        else await changeMods(root, cmd, rest);
+        const { dir } = selectedPack(root);
+        if (cmd === "find") await find(root, dir, rest.join(" "));
+        else await changeMods(dir, cmd, rest);
     });
 }

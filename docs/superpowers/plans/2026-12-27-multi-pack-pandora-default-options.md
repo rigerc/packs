@@ -1,8 +1,8 @@
 # Multiple packs, PandoraLauncher, default options, CurseForge and world pregeneration
 
-**Goal:** One repository holds several packs under `packs/<id>/`. PandoraLauncher replaces Prism as the development launcher. Every pack ships default game options that never overwrite a player's own settings. One `task build` exports the pack for Modrinth and CurseForge plus a server pack, and checks all three. One command pregenerates the server world of a pack that has Distant Horizons, with or without Turbo for Distant Horizons (DHTurbo).
+**Goal:** One repository holds several packs under `packs/<id>/`. PandoraLauncher replaces Prism as the development launcher. Every pack ships default game options that never overwrite a player's own settings. One `task build` exports the pack for Modrinth and CurseForge plus a server pack, and checks all three. One command makes a pregenerated world for a pack, ready to play in the launcher, using Distant Horizons with or without Turbo for Distant Horizons (DHTurbo).
 
-**Order:** five pull requests, each leaving `main` releasable. Default options follows Pandora because its files are captured in a running dev instance. CurseForge comes last so that every mod, including Default Options, is linked in one pass. World pregeneration needs only Phase 1, so it can move forward if a server is needed sooner.
+**Order:** five pull requests, each leaving `main` releasable. Default options follows Pandora because its files are captured in a running dev instance. CurseForge comes last so that every mod, including Default Options, is linked in one pass. World pregeneration comes after Pandora, because the finished world goes into the dev instance's `saves/`.
 
 1. Multi-pack layout
 2. Pandora replaces Prism
@@ -40,12 +40,14 @@
 | `dh pregen` takes a center in blocks and a radius in chunks, at least 32. `dh pregen status` answers over RCON. The end is only in the log: `Pregen is complete`.                                                                                                 | Same test server and mod source                                                    |
 | DHTurbo's own `pregenServer` run also uses `dh pregen` and polls its status. The released jar accepts the same flag, `-Ddhturbo.pregen=<radius>`, but it is a benchmark: always around 0, 0, and it stops the server when done.                                   | `neoforge/build.gradle` and `PregenBenchmark` at `19ef70c`; run on the test server |
 | DHTurbo 1.7.2 accepts Distant Horizons from 3.3.3 up to, but not including, 3.6. Both mods are on Modrinth and CurseForge. Distant Horizons has different slugs: `distanthorizons` and `distant-horizons`.                                                        | Released jar; the lock file of another pack                                        |
-| **Not verified:** the same steps in the server container, through `rcon-cli`. Docker was not available for these checks.                                                                                                                                          | Phase 5 starts by testing this                                                     |
-| **Not verified:** a symlinked `.minecraft` works end to end in Pandora.                                                                                                                                                                                           | The code looks compatible; Phase 2 starts by testing this                          |
+| A linked `.minecraft` works in Pandora on Linux: the game loads, its configs appear in the pack folder, `--run-instance` works with Pandora open or closed, and `mods/` is intact after a normal exit, a killed game and a killed launcher.                       | Run with a copy of `bastionpack` in an isolated Pandora folder                     |
+| Pandora deletes an instance with Rust's `remove_dir_all`, which removes the link and not its target.                                                                                                                                                              | Pandora source and Rust documentation; not clicked through                         |
+| With the pack and Pandora on different drives, Pandora cannot move `mods/`. It logs an error and leaves `mods/` in place.                                                                                                                                         | Pandora source                                                                     |
+| **Not verified:** the junction on Windows, and macOS.                                                                                                                                                                                                             | No such machine available                                                          |
 
 ## Decisions
 
-The owner confirmed the Default Options mod, `.mrpack` as the main download, retiring `task init`, and the starting defaults in 3.2. They also chose to pregenerate without Chunky. They also chose to ship Distant Horizons and DHTurbo in `bastionpack`, and a smaller default radius.
+The owner confirmed the Default Options mod, `.mrpack` as the main download, retiring `task init`, and the starting defaults in 3.2. They also chose to pregenerate without Chunky, to make those worlds for the launcher, and to ship Distant Horizons and DHTurbo in `bastionpack`, and a smaller default radius.
 
 | Topic                        | Decision                                                                                                       | Reason                                                                                                               |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -62,9 +64,10 @@ The owner confirmed the Default Options mod, `.mrpack` as the main download, ret
 | Bundled jars                 | The build fails on any bundled jar that is not listed in `pack.json`                                           | Bundling redistributes someone's mod, and Pakku does it without failing.                                             |
 | Existing pack                | Becomes `packs/bastionpack` and stays the base for new packs                                                   | The compose project keeps the name `bastionpack`, so its world volume is kept.                                       |
 | Pregeneration                | Distant Horizons does it; no Chunky                                                                            | It saves the chunks and the distant terrain in one pass, so a second mod adds nothing.                               |
-| Distant Horizons and DHTurbo | Added to `bastionpack`, so new packs get them too                                                              | Chosen by the owner. A pack can still remove them; `server:pregen` then stops with an error.                         |
+| Distant Horizons and DHTurbo | Added to `bastionpack`, so new packs get them too                                                              | Chosen by the owner. A pack can still remove them; `world:pregen` then stops with an error.                          |
 | DHTurbo during pregeneration | Switched to `DISTANT_HORIZONS` for the run, then back                                                          | Otherwise no chunks are saved. Afterwards it draws the terrain beyond the pregenerated area.                         |
-| Pregen world                 | The pack's normal server world, started by hand                                                                | No world copying. It takes too long and too much disk space for CI or `server:up`.                                   |
+| Pregenerated worlds          | Made on a throwaway server on this computer, then moved to `packs/<id>/saves/<name>`                           | They are for playing in the launcher. The pack's Docker server and its world are never touched.                      |
+| Throwaway server             | NeoForge started directly with the pinned Java, not Docker                                                     | Works without Docker, needs no RCON, and the world files are directly readable for checking.                         |
 
 ## Target layout
 
@@ -297,53 +300,49 @@ Works for packs with Distant Horizons, with or without DHTurbo.
 - `task mods:add PACK=bastionpack -- distanthorizons turbo-for-distant-horizons`. For CurseForge, link the first one with `task mods:link PACK=bastionpack -- distanthorizons=distant-horizons`.
 - Keep both on side `BOTH`: the server creates the distant terrain and sends it to players.
 - Update them together. The smoke test catches a Distant Horizons version that DHTurbo does not accept.
-- Do not ship the pregeneration settings in the pack. They belong to one server and one run.
+- Do not ship the pregeneration settings in the pack. They belong only to the throwaway server.
 
 ### 5.2 `scripts/pregen.ts`
 
-`task server:pregen PACK=<id> -- [--radius 64] [--center X,Z] [--dimension minecraft:overworld] [--redraw | --horizon-only]`
+`task world:pregen PACK=<id> -- <name> [--radius 64] [--seed S] [--dimension minecraft:overworld] [--zip]`
 
 The radius is in chunks. The default covers 128 by 128 chunks (2,048 by 2,048 blocks), about 16,400 in total: roughly 330 MB, and 10 minutes at the measured speed.
 
-First check by hand, in the container, that `rcon-cli dh pregen status` answers, and that a changed `dhturbo-common.toml` survives a container restart. If the image overwrites it, set it with the image's own config patching instead.
-
-1. **Check:** Distant Horizons is in the lock, the radius is at least 32, this pack's server is running, and `/data` has 20 KB per chunk plus 3 GB free. Without `--center`, read the spawn point from `level.dat`; use 0, 0 in the End and an eighth of the overworld position in the Nether.
-2. **Prepare:** save the current values in `/data/.pregen.json`. Set `chunkGeneratorMode`, `generatorPlan` and, with DHTurbo, `generator`. Restart the server and check that the files still hold these values.
-3. **Run:** send `dh pregen start`, then poll `dh pregen status` every 15 seconds and show its progress. Succeed only on `Pregen is complete` in the log since the start. Fail after several RCON errors in a row, or after 10 minutes without progress.
+1. **Check:** the name is a plain folder name, Distant Horizons is in the lock, the radius is at least 32, `saves/<name>` does not exist, and there are 20 KB per chunk plus 3 GB free.
+2. **Prepare:** in `packs/<id>/build/pregen/<name>/`, unpack the pack's server export and install the NeoForge version from the lock. Write `server.properties` (local address only, free port, seed, no watchdog limit) and set `chunkGeneratorMode = "INTERNAL_SERVER"`, `generatorPlan = "CHUNKS_ONLY"` and, with DHTurbo, `generator = "DISTANT_HORIZONS"`. These settings stay in this folder; the pack's own configs do not change.
+3. **Run:** start the server, read the spawn point, and send `dh pregen start` to its console. Use 0, 0 in the End and an eighth of the overworld position in the Nether. Show the progress from the log. Succeed only on `Pregen is complete`. Fail when the server exits or after 10 minutes without progress.
 4. **Repeat:** run it a second time, which only fills gaps. Distant Horizons can report completion while its last sections are still running.
-5. **Verify:** stop the server and count the finished chunks in the region files. A running server may not have written them all. A few missing chunks are loaded once with `forceload`. Many missing chunks mean that the area already had distant terrain: stop with `pregen-existing-terrain`, which explains `--redraw`.
-6. **Restore:** put the saved values back, delete `/data/.pregen.json` and start the server. Print the area, chunk count, size and time.
+5. **Verify:** stop the server and count the finished chunks in the region files. A running server may not have written them all. Load a few missing chunks once with `forceload`; fail when chunks are still missing.
+6. **Deliver:** move the world to `packs/<id>/saves/<name>` in one step. With the Pandora link it then appears under Singleplayer. `--zip` also writes `packs/<id>/build/worlds/<name>.zip`, to unpack into the `saves/` folder of any launcher. Print the area, chunk count, size and time.
 
-- An interrupted run continues with the same command. `server:up` and `server:pregen` restore the settings when they find a leftover `/data/.pregen.json`, unless a run is being continued.
-- `--redraw` is for worlds that were already in use. While the server is stopped in step 2, it renames that dimension's `DistantHorizons.sqlite` to a backup, so the terrain is made again from real chunks. It never happens without the option, and chunks are not touched. This works with and without DHTurbo.
-- `--horizon-only` needs DHTurbo and skips steps 2, 5 and 6: it draws distant terrain in seconds and saves no chunks. Use it after pregenerating, for a wide view around the area. Done first, it makes a later run need `--redraw`.
-- One dimension per run.
-- New errors: `pregen-needs-distant-horizons`, `pregen-server-not-running`, `pregen-disk-space`, `pregen-stalled`, `pregen-incomplete`, `pregen-existing-terrain`.
+- `Ctrl+C` stops the server properly. The same command continues an interrupted run; a different seed for an unfinished world is an error.
+- Repeat `--dimension` for more than one dimension.
+- An existing world in `saves/` is never changed or replaced.
+- `saves/` is ignored by Git and is not part of any export, so the `.mrpack` stays small.
+- New errors: `pregen-needs-distant-horizons`, `pregen-world-exists`, `pregen-disk-space`, `pregen-server-failed`, `pregen-stalled`, `pregen-incomplete`.
 
 ### 5.3 Tests and documentation
 
-- `pregen.test.ts` uses a fake command runner with replies recorded on the test server: with and without DHTurbo, server down, stall, restart during a run, settings restored after a failure, and "complete" with a few or with all chunks missing. A small region file fixture covers the counting.
-- New guide `docs/guides/pregenerate-world.md`: choose a radius, run, continue, back up, and where the world is stored. Settle the mods that change world generation first, because existing chunks do not change. Run it before players join: it restarts the server and slows it down.
-- Recommend pregenerating a new world first. Explain `--redraw` for a world that players have already used.
-- Link the guide from `local-server-docker.md` and `performance-low-end.md`. Add the task to `docs/reference/tasks.md` and `AGENTS.md`.
+- `pregen.test.ts` uses a fake server process with output recorded on the test server: with and without DHTurbo, server exit, stall, continue after an interruption, and "complete" with a few or with all chunks missing. A small region file fixture covers the counting.
+- New guide `docs/guides/pregenerate-world.md`: make a world, play it in Pandora, share the zip, continue after an interruption. Settle the mods that change world generation first, because existing chunks do not change.
+- Link the guide from `getting-started.md`, `players.md` (installing a shared world zip) and `performance-low-end.md`. Add the task to `docs/reference/tasks.md` and `AGENTS.md`.
 
-**Done when**, on `bastionpack` and on a scratch pack with Distant Horizons alone: `--radius 32` saves every requested chunk; the same command afterwards finishes without generating anything; restarting the container halfway and running it again completes the area; both config files end up as they were; DHTurbo then draws terrain beyond the area without changing it; an area that DHTurbo drew first gives `pregen-existing-terrain`, and `--redraw` then saves its chunks; and a pack without these mods gets the clear error.
+**Done when**, on `bastionpack` and on a scratch pack with Distant Horizons alone: `--radius 32` delivers a world with every requested chunk; interrupting it and running it again completes the same world; the pack's own config files are unchanged; the world opens in single-player with its terrain, and DHTurbo draws beyond it without changing it; and a pack without these mods gets the clear error.
 
 ## Risks
 
-| Risk                                                       | Mitigation                                                                                                       |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| The `.minecraft` link misbehaves in Pandora                | Tested first in 2.1, with a fallback                                                                             |
-| Rewriting `.gitignore` exposes the KubeJS web server token | The `check-ignore` test lands in the same commit as the rewrite                                                  |
-| A release or publish hits the wrong pack                   | The pack comes from the tag, the project ID from that pack's `pack.json`, with no repository-wide default        |
-| Renaming a pack ID breaks tags, volumes and update links   | Document IDs as permanent; change the display name instead                                                       |
-| A CurseForge export bundles mods without permission        | The build fails on unlisted jars                                                                                 |
-| Updates run without a key and the platforms drift apart    | Tasks and the weekly workflow stop or skip, and `doctor` compares platforms                                      |
-| A CurseForge retry uploads the same release twice          | The file ID is recorded on the GitHub Release                                                                    |
-| CI time grows with the number of packs                     | Only changed packs are built                                                                                     |
-| Pregeneration fills the disk                               | Free space is checked before starting                                                                            |
-| Pregeneration reports success but saved no chunks          | DHTurbo is switched over for the run, the chunks are counted afterwards, and `--redraw` handles existing terrain |
-| Pregeneration settings stay active on the server           | The old values are stored first and restored by the next `server:up`                                             |
+| Risk                                                       | Mitigation                                                                                                     |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| The `.minecraft` link misbehaves in Pandora                | Tested first in 2.1, with a fallback                                                                           |
+| Rewriting `.gitignore` exposes the KubeJS web server token | The `check-ignore` test lands in the same commit as the rewrite                                                |
+| A release or publish hits the wrong pack                   | The pack comes from the tag, the project ID from that pack's `pack.json`, with no repository-wide default      |
+| Renaming a pack ID breaks tags, volumes and update links   | Document IDs as permanent; change the display name instead                                                     |
+| A CurseForge export bundles mods without permission        | The build fails on unlisted jars                                                                               |
+| Updates run without a key and the platforms drift apart    | Tasks and the weekly workflow stop or skip, and `doctor` compares platforms                                    |
+| A CurseForge retry uploads the same release twice          | The file ID is recorded on the GitHub Release                                                                  |
+| CI time grows with the number of packs                     | Only changed packs are built                                                                                   |
+| Pregeneration fills the disk                               | Free space is checked before starting                                                                          |
+| Pregeneration reports success but saved no chunks          | DHTurbo is switched over for the run, every run starts with a new world, and the chunks are counted afterwards |
 
 ## Out of scope
 
@@ -353,4 +352,5 @@ First check by hand, in the container, that `rcon-cli dh pregen status` answers,
 - Upstreaming the Pakku import to Pandora, or adding CurseForge zip import there.
 - Fixing Pakku's CurseForge address bug upstream. Worth reporting; `doctor` flags affected mods until then.
 - Pregenerating packs without Distant Horizons.
-- Sharing a pregenerated world as a download.
+- Pregenerating the Docker server's world, or extending a finished world. A finished world can be copied to a server by hand.
+- Bundling a world in the `.mrpack` or CurseForge zip, which would add hundreds of megabytes.

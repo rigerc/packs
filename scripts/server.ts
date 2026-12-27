@@ -4,14 +4,19 @@ import { basename, join } from "node:path";
 import { downloadVerified } from "./lib/download.ts";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
+import { listPacks, packEnv, selectedPack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 import { findMrpack } from "./publish-modrinth.ts";
 
 const DOCS = "docs/troubleshooting.md";
 const AUTHLIB_JAR = "authlib-injector.jar";
 
-/** Reads one `KEY=value` from dotenv text (comments and blank lines ignored, optional quotes stripped). */
+/**
+ * Reads one `KEY=value` from dotenv text (comments and blank lines ignored, optional quotes
+ * stripped). The last assignment wins, as in Docker Compose.
+ */
 export function parseEnvValue(text: string, key: string): string {
+    let value = "";
     for (const raw of text.split(/\r?\n/)) {
         const line = raw.trim();
         if (!line || line.startsWith("#")) continue;
@@ -19,9 +24,9 @@ export function parseEnvValue(text: string, key: string): string {
         if (eq < 0 || line.slice(0, eq).trim() !== key) continue;
         let v = line.slice(eq + 1).trim();
         if (v.length >= 2 && (v[0] === '"' || v[0] === "'") && v.endsWith(v[0])) v = v.slice(1, -1);
-        return v;
+        value = v;
     }
-    return "";
+    return value;
 }
 
 const HOSTNAME =
@@ -45,11 +50,18 @@ export function authJvmOpts(authServer: string): string {
     return authServer ? `-javaagent:/authlib/${AUTHLIB_JAR}=${authServer}` : "";
 }
 
+/** `server/.env`, then the optional per-pack `server/<id>.env`, which wins. */
+export function envFiles(root: string, id: string): string[] {
+    const own = join(root, "server", `${id}.env`);
+    return [join(root, "server", ".env"), ...(existsSync(own) ? [own] : [])];
+}
+
 /** Makes sure build/authlib exists (compose mounts it) and, for a custom auth server, holds the pinned jar. */
-async function prepareAuthlib(root: string): Promise<string> {
-    const authServer = validateAuthServer(
-        parseEnvValue(readFileSync(join(root, "server", ".env"), "utf8"), "AUTH_SERVER"),
-    );
+async function prepareAuthlib(root: string, id: string): Promise<string> {
+    const env = envFiles(root, id)
+        .map((f) => readFileSync(f, "utf8"))
+        .join("\n");
+    const authServer = validateAuthServer(parseEnvValue(env, "AUTH_SERVER"));
     const dir = join(root, "build", "authlib");
     await mkdir(dir, { recursive: true });
     if (!authServer) return "";
@@ -76,15 +88,50 @@ async function prepareAuthlib(root: string): Promise<string> {
     return authJvmOpts(authServer);
 }
 
-export function composeArgs(root: string, rest: string[]): string[] {
+/** One Compose project per pack, so each pack keeps its own world volume. */
+export function composeArgs(root: string, id: string, rest: string[]): string[] {
     return [
         "compose",
+        "-p",
+        id,
         "-f",
         join(root, "server", "compose.yaml"),
-        "--env-file",
-        join(root, "server", ".env"),
+        ...envFiles(root, id).flatMap((f) => ["--env-file", f]),
         ...rest,
     ];
+}
+
+/**
+ * Compose project (or container name) of another server holding port 25565, from
+ * `docker ps --format '{{.Label "com.docker.compose.project"}}\t{{.Names}}'`.
+ */
+export function portHolder(psOutput: string, id: string): string | undefined {
+    for (const line of psOutput.split(/\r?\n/)) {
+        // Containers started outside Compose have an empty project label.
+        const [project = "", name = ""] = line.split("\t");
+        if (project !== id && (project || name)) return project || name.trim();
+    }
+    return undefined;
+}
+
+async function assertPortFree(root: string, id: string): Promise<void> {
+    const r = await run("docker", [
+        "ps",
+        "--filter",
+        "publish=25565",
+        "--format",
+        '{{.Label "com.docker.compose.project"}}\t{{.Names}}',
+    ]).catch(() => undefined);
+    // A missing or stopped Docker is reported by the compose call that follows.
+    const holder = r && r.code === 0 ? portHolder(r.stdout, id) : undefined;
+    if (holder !== undefined) {
+        throw new BastionError(`Port 25565 is taken by the running server "${holder}"`, {
+            hint: listPacks(root).includes(holder)
+                ? `stop it first with \`task server:down PACK=${holder}\`: only one server can run at a time`
+                : "stop that container first: the server needs port 25565",
+            docs: `${DOCS}#server-port-taken`,
+        });
+    }
 }
 
 /** A rebuilt local pack can keep its filename (same commit), so local runs always recreate and resync. */
@@ -105,8 +152,14 @@ function requireEnv(root: string): void {
     }
 }
 
-async function compose(root: string, rest: string[], env: NodeJS.ProcessEnv = {}): Promise<void> {
-    const r = await run("docker", composeArgs(root, rest), { inherit: true, env }).catch((e) => {
+async function compose(
+    root: string,
+    id: string,
+    rest: string[],
+    env: NodeJS.ProcessEnv = {},
+): Promise<void> {
+    const args = composeArgs(root, id, rest);
+    const r = await run("docker", args, { inherit: true, env }).catch((e) => {
         throw e instanceof BastionError
             ? new BastionError("Docker is not available", {
                   hint: "start Docker Desktop and retry",
@@ -122,8 +175,12 @@ async function compose(root: string, rest: string[], env: NodeJS.ProcessEnv = {}
     }
 }
 
-async function build(root: string): Promise<void> {
-    const r = await run("node", [join(root, "scripts", "build.ts")], { cwd: root, inherit: true });
+async function build(root: string, id: string): Promise<void> {
+    const r = await run("node", [join(root, "scripts", "build.ts")], {
+        cwd: root,
+        inherit: true,
+        env: packEnv(id),
+    });
     if (r.code !== 0) {
         throw new BastionError("task build failed", {
             hint: "fix the build first, then retry",
@@ -136,29 +193,33 @@ if (import.meta.main) {
     main(async () => {
         const root = repoRoot();
         const cmd = process.argv[2];
+        const { id, dir } = selectedPack(root);
         requireEnv(root);
         switch (cmd) {
             case "up":
             case "update": {
+                await assertPortFree(root, id);
                 // Local mode: always serve the freshly built pack. A published slug in .env is used by `update`.
                 const local = process.env["SERVER_USE_ENV_PACK"] !== "true";
                 const env: NodeJS.ProcessEnv = {};
-                env["AUTH_JVM_OPTS"] = await prepareAuthlib(root);
+                env["AUTH_JVM_OPTS"] = await prepareAuthlib(root, id);
+                // Compose mounts it; Docker would otherwise create it owned by root.
+                await mkdir(join(dir, "build", "modrinth"), { recursive: true });
                 if (local) {
-                    await build(root);
-                    env["MODRINTH_MODPACK"] = `/modpacks/${basename(findMrpack(root))}`;
+                    await build(root, id);
+                    env["MODRINTH_MODPACK"] = `/modpacks/${basename(findMrpack(dir))}`;
                 }
                 const plan = upPlan(cmd, local);
                 if (plan.forceSync) env["MODRINTH_FORCE_SYNCHRONIZE"] = "true";
-                if (cmd === "update") await compose(root, ["pull"], env);
-                await compose(root, plan.args, env);
+                if (cmd === "update") await compose(root, id, ["pull"], env);
+                await compose(root, id, plan.args, env);
                 break;
             }
             case "down":
-                await compose(root, ["down"]);
+                await compose(root, id, ["down"]);
                 break;
             case "logs":
-                await compose(root, ["logs", "-f", "--tail", "100"]);
+                await compose(root, id, ["logs", "-f", "--tail", "100"]);
                 break;
             default:
                 throw new BastionError(`Unknown server command: ${cmd ?? ""}`, {

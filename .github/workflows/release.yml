@@ -1,8 +1,10 @@
 name: Release
 
+# One pack per tag: <id>/x.y.z (created by `task release PACK=<id> -- x.y.z`).
+
 on:
     push:
-        tags: ["[0-9]+.[0-9]+.[0-9]+*"]
+        tags: ["*/[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions:
     contents: write
@@ -23,36 +25,65 @@ jobs:
               with:
                   fetch-depth: 0
 
+            # Sets PACK and VERSION for the later steps.
+            - name: Split the tag into pack and version
+              id: tag
+              shell: bash
+              run: |
+                  pack="${TAG%%/*}"
+                  version="${TAG#*/}"
+                  if [[ "$TAG" != */* || ! "$pack" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+                      echo "::error::The tag does not start with a valid pack id; see docs/troubleshooting.md#pack-id-invalid"
+                      exit 1
+                  fi
+                  if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+                      echo "::error::The tag does not end with a version like 1.2.3; see docs/troubleshooting.md#invalid-version"
+                      exit 1
+                  fi
+                  if [ ! -f "packs/$pack/pakku.json" ]; then
+                      echo "::error::There is no pack packs/$pack; see docs/troubleshooting.md#pack-not-found"
+                      exit 1
+                  fi
+                  name=$(jq -r '.name' "packs/$pack/pakku.json" | tr -d '\r\n')
+                  {
+                      echo "PACK=$pack"
+                      echo "VERSION=$version"
+                  } >> "$GITHUB_ENV"
+                  {
+                      echo "pack=$pack"
+                      echo "title=$name $version"
+                  } >> "$GITHUB_OUTPUT"
+
             - uses: jdx/mise-action@v5.6.2
 
             - name: Cache Pakku downloads
               uses: actions/cache@v6.1.0
               with:
-                  path: build/.cache
-                  key: pakku-${{ runner.os }}-${{ hashFiles('pakku-lock.json') }}
+                  path: packs/${{ steps.tag.outputs.pack }}/build/.cache
+                  key: pakku-${{ runner.os }}-${{ steps.tag.outputs.pack }}-${{ hashFiles(format('packs/{0}/pakku-lock.json', steps.tag.outputs.pack)) }}
                   restore-keys: |
-                      pakku-${{ runner.os }}-
+                      pakku-${{ runner.os }}-${{ steps.tag.outputs.pack }}-
 
             - run: pnpm install --frozen-lockfile
 
-            - run: task setup
+            - run: task setup PACK="$PACK"
 
             - name: Build
-              run: task build VERSION="$TAG" SERVERPACK="$BUILD_SERVERPACK"
+              run: task build PACK="$PACK" VERSION="$VERSION" SERVERPACK="$BUILD_SERVERPACK"
 
             - name: Server smoke test
-              run: task server:smoke
+              run: task server:smoke PACK="$PACK"
               timeout-minutes: 20
 
             - name: Write release notes
-              run: node scripts/release-notes.ts "$TAG" --out build/release-notes.md
+              run: node scripts/release-notes.ts "$VERSION" --out "packs/$PACK/build/release-notes.md"
 
             - name: Detect prerelease
               id: kind
               run: |
                   node --input-type=module -e '
                     import { isPrerelease } from "./scripts/lib/semver.ts";
-                    console.log(`prerelease=${isPrerelease(process.env.TAG ?? "")}`);
+                    console.log(`prerelease=${isPrerelease(process.env.VERSION ?? "")}`);
                   ' >> "$GITHUB_OUTPUT"
 
             - name: Create GitHub Release
@@ -60,26 +91,29 @@ jobs:
               uses: softprops/action-gh-release@v3.1.0
               with:
                   tag_name: ${{ github.ref_name }}
-                  name: ${{ github.ref_name }}
-                  body_path: build/release-notes.md
+                  name: ${{ steps.tag.outputs.title }}
+                  body_path: packs/${{ steps.tag.outputs.pack }}/build/release-notes.md
                   prerelease: ${{ steps.kind.outputs.prerelease == 'true' }}
                   fail_on_unmatched_files: true
                   files: |
-                      build/modrinth/*.mrpack
-                      ${{ env.BUILD_SERVERPACK == 'true' && 'build/serverpack/*.zip' || '' }}
+                      packs/${{ steps.tag.outputs.pack }}/build/modrinth/*.mrpack
+                      ${{ env.BUILD_SERVERPACK == 'true' && format('packs/{0}/build/serverpack/*.zip', steps.tag.outputs.pack) || '' }}
 
             - name: Publish to Modrinth
               id: modrinth
               env:
                   MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-                  MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
               run: |
-                  if [ -z "$MODRINTH_TOKEN" ] || [ -z "$MODRINTH_PROJECT_ID" ]; then
-                    echo "::notice::Skipping Modrinth upload: set the MODRINTH_TOKEN secret and the MODRINTH_PROJECT_ID variable to enable it."
+                  project=""
+                  if [ -f "packs/$PACK/pack.json" ]; then
+                    project=$(jq -r '.modrinthProjectId // ""' "packs/$PACK/pack.json")
+                  fi
+                  if [ -z "$MODRINTH_TOKEN" ] || [ -z "$project" ]; then
+                    echo "::notice::Skipping Modrinth upload: set the MODRINTH_TOKEN secret and modrinthProjectId in packs/$PACK/pack.json to enable it."
                     exit 0
                   fi
-                  if ! task publish:modrinth -- --version "$TAG" --skip-existing; then
-                    echo "::error::Modrinth upload failed, but the GitHub Release already exists. Re-run this job (versions already on Modrinth are skipped), or run 'task build VERSION=$TAG' then 'task publish:modrinth -- --version $TAG' locally. See docs/troubleshooting.md#publish-failed"
+                  if ! task publish:modrinth PACK="$PACK" -- --version "$VERSION" --skip-existing; then
+                    echo "::error::Modrinth upload failed, but the GitHub Release already exists. Re-run this job (versions already on Modrinth are skipped), or run 'task build PACK=$PACK VERSION=$VERSION' then 'task publish:modrinth PACK=$PACK -- --version $VERSION' locally. See docs/troubleshooting.md#publish-failed"
                     exit 1
                   fi
 
@@ -88,7 +122,6 @@ jobs:
               env:
                   MODRINTH_OUTCOME: ${{ steps.modrinth.outcome }}
                   DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-                  MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
                   MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
                   RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
               run: |
@@ -96,13 +129,17 @@ jobs:
                     echo "::notice::Skipping Discord notification: set the DISCORD_WEBHOOK secret to enable it."
                     exit 0
                   fi
-                  name=$(jq -r '.name' pakku.json)
-                  links="GitHub: $RELEASE_URL"
-                  if [ "$MODRINTH_OUTCOME" = "success" ] && [ -n "$MODRINTH_TOKEN" ] && [ -n "$MODRINTH_PROJECT_ID" ]; then
-                    links="$links"$'\n'"Modrinth: https://modrinth.com/project/$MODRINTH_PROJECT_ID/version/$TAG"
+                  name=$(jq -r '.name' "packs/$PACK/pakku.json")
+                  project=""
+                  if [ -f "packs/$PACK/pack.json" ]; then
+                    project=$(jq -r '.modrinthProjectId // ""' "packs/$PACK/pack.json")
                   fi
-                  notes=$(cat build/release-notes.md)
-                  head="**$name $TAG** is out!"$'\n\n'
+                  links="GitHub: $RELEASE_URL"
+                  if [ "$MODRINTH_OUTCOME" = "success" ] && [ -n "$MODRINTH_TOKEN" ] && [ -n "$project" ]; then
+                    links="$links"$'\n'"Modrinth: https://modrinth.com/project/$project/version/$VERSION"
+                  fi
+                  notes=$(cat "packs/$PACK/build/release-notes.md")
+                  head="**$name $VERSION** is out!"$'\n\n'
                   tail=$'\n\n'"$links"
                   suffix=$'\n'"... (truncated, full notes: $RELEASE_URL)"
                   budget=$((2000 - ${#head} - ${#tail} - ${#suffix}))
@@ -120,17 +157,31 @@ jobs:
                   CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
                   CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
               run: |
-                  if [ -z "$CURSEFORGE_TOKEN" ] || [ -z "$CURSEFORGE_ID" ]; then
-                    echo "::notice::Skipping CurseForge upload: set the CURSEFORGE_TOKEN secret and the CURSEFORGE_ID variable."
+                  project=""
+                  if [ -f "packs/$PACK/pack.json" ]; then
+                    project=$(jq -r '.curseforgeProjectId // ""' "packs/$PACK/pack.json")
+                  fi
+                  # The repository variable names one project, so it only counts while there is one pack.
+                  packs=(packs/*/pakku.json)
+                  if [ -z "$project" ] && [ "${#packs[@]}" -eq 1 ]; then
+                    project="$CURSEFORGE_ID"
+                  fi
+                  if [ -z "$CURSEFORGE_TOKEN" ] || [ -z "$project" ]; then
+                    echo "::notice::Skipping CurseForge upload: set the CURSEFORGE_TOKEN secret and curseforgeProjectId in packs/$PACK/pack.json (with a single pack, the CURSEFORGE_ID variable also works)."
                     exit 0
                   fi
-                  zip=$(ls build/curseforge/*.zip 2>/dev/null | head -n 1 || true)
+                  if [[ ! "$project" =~ ^[0-9]+$ ]]; then
+                    echo "::error::The CurseForge project id must be a number; see docs/guides/enable-curseforge.md"
+                    exit 1
+                  fi
+                  echo "project=$project" >> "$GITHUB_OUTPUT"
+                  zip=$(ls "packs/$PACK"/build/curseforge/*.zip 2>/dev/null | head -n 1 || true)
                   if [ -z "$zip" ]; then
-                    echo "::error::ENABLE_CURSEFORGE is true but the build produced no build/curseforge/*.zip. The pack needs target: multiplatform; see docs/guides/enable-curseforge.md"
+                    echo "::error::ENABLE_CURSEFORGE is true but the build produced no packs/$PACK/build/curseforge/*.zip. The pack needs target: multiplatform; see docs/guides/enable-curseforge.md"
                     exit 1
                   fi
                   echo "zip=$zip" >> "$GITHUB_OUTPUT"
-                  server=$(ls build/serverpack/*.zip 2>/dev/null | head -n 1 || true)
+                  server=$(ls "packs/$PACK"/build/serverpack/*.zip 2>/dev/null | head -n 1 || true)
                   echo "server=$server" >> "$GITHUB_OUTPUT"
 
             - name: Upload to CurseForge
@@ -138,10 +189,10 @@ jobs:
               uses: Xikaro/upload-curseforge-modpack-action@1.1.1
               with:
                   api-token: ${{ secrets.CURSEFORGE_TOKEN }}
-                  project-id: ${{ vars.CURSEFORGE_ID }}
+                  project-id: ${{ steps.curseforge.outputs.project }}
                   modpack-path: ${{ steps.curseforge.outputs.zip }}
                   modpack-server-path: ${{ steps.curseforge.outputs.server }}
                   changelog: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
                   changelog-format: text
-                  display-name: ${{ github.ref_name }}
+                  display-name: ${{ steps.tag.outputs.title }}
                   release-type: ${{ steps.kind.outputs.prerelease == 'true' && 'beta' || 'release' }}

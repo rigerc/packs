@@ -46,9 +46,14 @@ export function compareSemver(a: string, b: string): number {
     return comparePre(pa, pb);
 }
 
-/** Greatest semver tag strictly below `current` (or overall when absent); non-semver tags are ignored. */
-export function previousReleaseTag(tags: string[], current?: string): string | null {
+/**
+ * Greatest version among the pack's `<id>/x.y.z` tags strictly below `current` (or overall when
+ * absent), without the prefix. Other packs' tags and non-semver tags are ignored.
+ */
+export function previousReleaseTag(tags: string[], id: string, current?: string): string | null {
     const eligible = tags
+        .filter((t) => t.startsWith(`${id}/`))
+        .map((t) => t.slice(id.length + 1))
         .filter(isSemver)
         .filter((t) => current === undefined || compareSemver(t, current) < 0)
         .sort(compareSemver);

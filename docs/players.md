@@ -6,7 +6,7 @@ Use this when you want to play the pack or join its server, and you do not need 
 
 - **Modrinth App**: open the pack's Modrinth page and click Install.
 - **Prism Launcher**: Add instance, Import from Modrinth (search the pack), or Import and pick a downloaded `.mrpack`.
-- If the pack is not approved on Modrinth yet, download the `.mrpack` from the GitHub Releases page and import that file in Prism or the Modrinth App.
+- If the pack is not approved on Modrinth yet, download the `.mrpack` from the GitHub Releases page (one release per pack and version, titled `<name> x.y.z`) and import that file in Prism or the Modrinth App.
 
 Give the game at least 4 GB of RAM (6 GB for bigger packs). Java 21 is bundled by both launchers.
 

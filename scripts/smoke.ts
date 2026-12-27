@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { basename, resolve } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
+import { selectedPack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 import { findMrpack } from "./publish-modrinth.ts";
 
@@ -162,7 +163,7 @@ export async function smoke(o: {
 
 if (import.meta.main) {
     main(async () => {
-        const mrpack = findMrpack(repoRoot());
+        const mrpack = findMrpack(selectedPack(repoRoot()).dir);
         const timeoutMs = Number(process.env["SMOKE_TIMEOUT_MS"]) || DEFAULT_TIMEOUT_MS;
         await smoke({ mrpack, image: SERVER_IMAGE, timeoutMs });
     });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
 import { pakku } from "./lib/pakku.ts";
+import { selectedPack, stripPackPrefix } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 import { isSemver, previousReleaseTag } from "./lib/semver.ts";
 import { devVersion } from "./lib/version.ts";
@@ -45,19 +46,22 @@ export function restoreOnSignal(
 }
 
 export async function build(opts: {
-    root: string;
+    /** The pack directory: it holds pakku.json and receives build/. */
+    dir: string;
     version: string;
     serverpack: boolean;
     pakkuRunner?: typeof pakku;
 }): Promise<{ mrpack: string; serverpack?: string }> {
     const runPakku = opts.pakkuRunner ?? pakku;
-    const configFile = join(opts.root, "pakku.json");
-    const modrinthDir = join(opts.root, "build", "modrinth");
-    const serverDir = join(opts.root, "build", "serverpack");
+    const configFile = join(opts.dir, "pakku.json");
+    const modrinthDir = join(opts.dir, "build", "modrinth");
+    const serverDir = join(opts.dir, "build", "serverpack");
+    const curseforgeDir = join(opts.dir, "build", "curseforge");
 
     // Clear stale artifacts so we can never return one from a previous build (keep build/.cache).
     await rm(modrinthDir, { recursive: true, force: true });
     await rm(serverDir, { recursive: true, force: true });
+    await rm(curseforgeDir, { recursive: true, force: true });
 
     // Restore the exact original bytes; `pakku cfg` rewrites the file in its own format.
     const original = await readFile(configFile);
@@ -66,7 +70,7 @@ export async function build(opts: {
     try {
         // Export hashes GitHub-hosted mods from their downloaded jars and silently drops
         // the ones it cannot find, so make sure every file in the lock is present first.
-        const fetched = await runPakku(["fetch"], { cwd: opts.root, inherit: true });
+        const fetched = await runPakku(["fetch"], { cwd: opts.dir, inherit: true });
         if (fetched.code !== 0) {
             throw new BastionError(`pakku fetch failed (exit ${fetched.code})`, {
                 hint:
@@ -75,7 +79,7 @@ export async function build(opts: {
                 docs: EXPORT_DOCS,
             });
         }
-        const cfg = await runPakku(["cfg", "-v", opts.version], { cwd: opts.root });
+        const cfg = await runPakku(["cfg", "-v", opts.version], { cwd: opts.dir });
         if (cfg.code !== 0) {
             throw new BastionError(`pakku cfg -v ${opts.version} failed (exit ${cfg.code})`, {
                 hint: cfg.stderr.trim() || "see the Pakku output above",
@@ -84,7 +88,7 @@ export async function build(opts: {
         }
         // Never `--no-server`: besides skipping the serverpack it drops side SERVER projects from
         // the .mrpack, and the local server installs from the .mrpack.
-        const exp = await runPakku(["export"], { cwd: opts.root, inherit: true });
+        const exp = await runPakku(["export"], { cwd: opts.dir, inherit: true });
         if (exp.code !== 0) {
             throw new BastionError(`pakku export failed (exit ${exp.code})`, {
                 hint:
@@ -150,8 +154,10 @@ async function git(root: string, args: string[]): Promise<string> {
 if (import.meta.main) {
     main(async () => {
         const root = repoRoot();
+        const { id, dir } = selectedPack(root);
         let version = process.env.VERSION?.trim();
         if (version) {
+            version = stripPackPrefix(id, version);
             if (!isSemver(version)) {
                 throw new BastionError(`VERSION "${version}" is not a valid semver`, {
                     hint: "use MAJOR.MINOR.PATCH with an optional -prerelease and no leading v, e.g. 1.2.0",
@@ -161,11 +167,11 @@ if (import.meta.main) {
         } else {
             const tags = (await git(root, ["tag", "--list"])).split(/\r?\n/).filter(Boolean);
             const sha = await git(root, ["rev-parse", "HEAD"]);
-            version = devVersion({ lastTag: previousReleaseTag(tags), sha });
+            version = devVersion({ lastTag: previousReleaseTag(tags, id), sha });
         }
         const serverpack = process.env.SERVERPACK === "true";
-        console.log(`Building BastionPack ${version}${serverpack ? " (with serverpack)" : ""}`);
-        const out = await build({ root, version, serverpack });
+        console.log(`Building ${id} ${version}${serverpack ? " (with serverpack)" : ""}`);
+        const out = await build({ dir, version, serverpack });
         console.log(`mrpack: ${out.mrpack}`);
         if (out.serverpack) console.log(`serverpack: ${out.serverpack}`);
     });

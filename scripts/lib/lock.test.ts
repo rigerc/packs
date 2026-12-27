@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { BastionError } from "./errors.ts";
 import { readConfig, readLock, writeConfig, type PakkuConfig } from "./lock.ts";
+import { listPacks, packDir } from "./packs.ts";
 import { repoRoot } from "./paths.ts";
 
 function tmp(t: TestContext): string {
@@ -37,13 +38,16 @@ test("writeConfig emits Pakku's own format: 4-space indent, no trailing newline"
     assert.ok(text.includes('\n    "name"'));
 });
 
-test("readLock reads the shape of the live lock", () => {
+test("readLock reads the shape of every pack's live lock", () => {
     // Shape only: packs legitimately change target, Minecraft version and loader.
-    const lock = readLock(repoRoot());
-    assert.ok(["modrinth", "curseforge", "multiplatform"].includes(lock.target));
-    assert.ok(lock.mc_versions.length > 0);
-    assert.ok(Object.keys(lock.loaders).length > 0);
-    assert.ok(lock.projects.length > 0);
+    const root = repoRoot();
+    for (const id of listPacks(root)) {
+        const lock = readLock(packDir(root, id));
+        assert.ok(["modrinth", "curseforge", "multiplatform"].includes(lock.target), id);
+        assert.ok(lock.mc_versions.length > 0, id);
+        assert.ok(Object.keys(lock.loaders).length > 0, id);
+        assert.ok(lock.projects.length > 0, id);
+    }
 });
 
 test("readLock throws a BastionError with docs when the lock is missing", (t) => {

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { readConfig, readLock, type PakkuLock } from "./lib/lock.ts";
+import { selectedPack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 
 const LAYOUT_DOCS = "docs/troubleshooting.md#prism-layout";
@@ -196,7 +197,7 @@ if (import.meta.main) {
     await main(async () => {
         const mode = parseMode(process.argv[2]);
         console.log("Close Prism before running this: it rewrites instance.cfg on exit.");
-        const dir = setupPrism(repoRoot(), mode);
+        const dir = setupPrism(selectedPack(repoRoot()).dir, mode);
         console.log(
             mode === "setup"
                 ? `Wrote instance.cfg and mmc-pack.json to ${dir}`

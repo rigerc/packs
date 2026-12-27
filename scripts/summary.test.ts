@@ -34,6 +34,8 @@ test("renders the diff when present", () => {
     assert.doesNotMatch(md, /first build/);
 });
 
+const packOf = (dir: string) => ({ id: "tea", dir });
+
 function fixture(): string {
     const dir = mkdtempSync(join(tmpdir(), "bp-summary-"));
     writeFileSync(join(dir, "pakku-lock.json"), "{}");
@@ -46,7 +48,7 @@ test("lockDiffSince returns null without a previous tag", async () => {
         const git = async () => {
             throw new Error("must not run");
         };
-        assert.equal(await lockDiffSince(null, dir, { git, pakku: git }), null);
+        assert.equal(await lockDiffSince(null, packOf(dir), dir, { git, pakku: git }), null);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
@@ -56,7 +58,7 @@ test("lockDiffSince reads pakku's markdown file and cleans up", async () => {
     const dir = fixture();
     try {
         let gitArgs: string[] = [];
-        const out = await lockDiffSince("1.0.0", dir, {
+        const out = await lockDiffSince("1.0.0", packOf(dir), dir, {
             git: async (a) => {
                 gitArgs = a;
                 return res(0, '{"old":true}');
@@ -69,7 +71,7 @@ test("lockDiffSince reads pakku's markdown file and cleans up", async () => {
                 return res(0);
             },
         });
-        assert.deepEqual(gitArgs, ["show", "1.0.0:pakku-lock.json"]);
+        assert.deepEqual(gitArgs, ["show", "tea/1.0.0:packs/tea/pakku-lock.json"]);
         assert.equal(out, "## Added\n- jei");
         const build = join(dir, "build");
         assert.deepEqual(existsSync(build) ? readdirSync(build) : [], []);
@@ -81,7 +83,7 @@ test("lockDiffSince reads pakku's markdown file and cleans up", async () => {
 test("lockDiffSince returns a note when the old tag has no lock", async () => {
     const dir = fixture();
     try {
-        const out = await lockDiffSince("0.1.0", dir, {
+        const out = await lockDiffSince("0.1.0", packOf(dir), dir, {
             git: async () => res(128, "", "fatal: path does not exist"),
             pakku: async () => res(0),
         });
@@ -95,11 +97,11 @@ test("lockDiffSince returns a note when the old tag has no lock", async () => {
 test("lockDiffSince reports no changes when pakku writes nothing", async () => {
     const dir = fixture();
     try {
-        const out = await lockDiffSince("1.0.0", dir, {
+        const out = await lockDiffSince("1.0.0", packOf(dir), dir, {
             git: async () => res(0, "{}"),
             pakku: async () => res(0),
         });
-        assert.match(out!, /No mod changes since 1\.0\.0/);
+        assert.match(out!, /No mod changes since tea\/1\.0\.0/);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
@@ -110,7 +112,7 @@ test("lockDiffSince pakku failure -> BastionError and temp files removed", async
     try {
         mkdirSync(join(dir, "build"));
         await assert.rejects(
-            lockDiffSince("1.0.0", dir, {
+            lockDiffSince("1.0.0", packOf(dir), dir, {
                 git: async () => res(0, "{}"),
                 pakku: async () => res(1, "", "boom"),
             }),
@@ -126,6 +128,7 @@ test("safeLockDiff turns a failure into a warning and a note", async () => {
     const warnings: string[] = [];
     const out = await safeLockDiff(
         "1.0.0",
+        packOf("x"),
         "x",
         async () => {
             throw new BastionError("pakku diff failed (exit 1)");
@@ -142,6 +145,7 @@ test("safeLockDiff passes results through", async () => {
     assert.equal(
         await safeLockDiff(
             null,
+            packOf("x"),
             "x",
             async () => null,
             () => {},

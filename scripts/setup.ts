@@ -4,6 +4,7 @@ import { run } from "./lib/exec.ts";
 import { installDependencies } from "./lib/install.ts";
 import { parseJavaMajor } from "./lib/java.ts";
 import { ensurePakku, pakku } from "./lib/pakku.ts";
+import { selectedPack, type Pack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
 
 function requireEnv(name: string): string {
@@ -41,15 +42,6 @@ main(async () => {
     });
     console.log(`pakku ${version}: ${state}`);
 
-    const fetched = await pakku(["fetch"], { inherit: true });
-    if (fetched.code !== 0) {
-        throw new BastionError(`pakku fetch failed (exit ${fetched.code})`, {
-            hint: "see the Pakku output above; CurseForge-sourced mods may need an API key",
-            docs: "docs/troubleshooting.md#pakku-fetch",
-        });
-    }
-    console.log("pakku fetch: ok");
-
     const git = await run("git", ["config", "core.hooksPath", ".githooks"], { cwd: root });
     if (git.code !== 0) {
         throw new BastionError("git config core.hooksPath failed", {
@@ -58,4 +50,25 @@ main(async () => {
         });
     }
     console.log("git hooks: enabled");
+
+    // Setup installs tools for the whole repository, so it must not fail just because no pack
+    // was picked; an unknown PACK is still an error.
+    const named = process.env["TASK_PACK"] || process.env["PACK"];
+    let pack: Pack;
+    try {
+        pack = selectedPack(root);
+    } catch (e) {
+        const several = e instanceof BastionError && e.docs?.endsWith("#pack-not-selected");
+        if (named || !several) throw e;
+        console.log("pakku fetch: skipped; run `task setup PACK=<id>` to download a pack's mods");
+        return;
+    }
+    const fetched = await pakku(["fetch"], { cwd: pack.dir, inherit: true });
+    if (fetched.code !== 0) {
+        throw new BastionError(`pakku fetch failed (exit ${fetched.code})`, {
+            hint: "see the Pakku output above; CurseForge-sourced mods may need an API key",
+            docs: "docs/troubleshooting.md#pakku-fetch",
+        });
+    }
+    console.log(`pakku fetch (${pack.id}): ok`);
 });

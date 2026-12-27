@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Use this when a `task` command printed an error with a `docs:` link, or something in the pack misbehaves. Every error from the scripts links to a section below. Start with `task doctor`: it checks your tools, `pakku.jar`, the Prism instance, mod sides and override paths in one go.
+Use this when a `task` command printed an error with a `docs:` link, or something in the pack misbehaves. Every error from the scripts links to a section below. Start with `task doctor`: it checks your tools, `pakku.jar`, the Prism instance, mod sides and override paths in one go. Pack files such as `pakku.json` live in `packs/<id>/`; add `PACK=<id>` to a task, or run it from inside that folder.
 
 Each entry is symptom, cause, fix.
 
@@ -38,15 +38,71 @@ Each entry is symptom, cause, fix.
 
 ### Repo root not found
 
-- Symptom: `Could not find pakku.json in any parent directory`.
+- Symptom: `Could not find Taskfile.yml in any parent directory`.
 - Cause: the command ran outside the repository.
-- Fix: `cd` into the repo (the folder that contains `pakku.json`) and retry.
+- Fix: `cd` into the repo (the folder that contains `Taskfile.yml`) and retry.
 
 ### Hooks install
 
 - Symptom: `git config core.hooksPath failed`.
 - Cause: the folder is not a git checkout (for example a downloaded zip).
 - Fix: use a `git clone`, then `task hooks:install`.
+
+## Packs
+
+### Pack not selected
+
+- Symptom: `Several packs exist and none was selected`.
+- Cause: a pack task ran outside `packs/<id>/` without `PACK`, and there is more than one pack. The scripts never guess.
+- Fix: add `PACK=<id>`, for example `task build PACK=bastionpack`, or run the task from inside `packs/<id>/`. `task packs:list` shows the IDs.
+
+### Pack not found
+
+- Symptom: `Pack "x" not found`, or `No pack found under packs/`.
+- Cause: a typo, or `packs/<id>/pakku.json` does not exist.
+- Fix: check `task packs:list`. Create a pack with `task packs:new -- <id>`.
+
+### Pack ID invalid
+
+- Symptom: `"x" is not a valid pack ID`.
+- Cause: IDs are lowercase letters, digits and dashes, starting with a letter or digit.
+- Fix: use an ID such as `my-pack`. The ID is permanent (it is part of release tags and the server's world volume); the display name can be anything.
+
+### Pack meta invalid
+
+- Symptom: `packs/<id>/pack.json: …` cannot be read, or a field has the wrong type.
+- Cause: the file is missing or was edited into a wrong shape.
+- Fix: restore it with `git checkout`, or write this shape: `{"modrinthProjectId": "", "curseforgeProjectId": "", "publishServerPack": false, "bundled": {"curseforge": {}, "modrinth": {}}}`.
+
+### Pack exists
+
+- Symptom: `packs/<id> already exists` from `task packs:new`.
+- Cause: a pack or folder with that ID is already there.
+- Fix: choose another ID, or delete the folder if it is left over.
+
+### Packs new invalid input
+
+- Symptom: `task packs:new` rejects a name, author, description or creator nickname.
+- Cause: empty or multi-line text, or a nickname that is not 3-16 letters, digits or `_`.
+- Fix: run it again with valid values, for example `task packs:new -- my-pack --name "My Pack" --creators "Steve,Alex"`.
+
+### Packs new failed
+
+- Symptom: `… is not tracked by Git`, `git ls-files failed` or `Creating the pack failed`.
+- Cause: only the source pack's Git-tracked files are copied, or a file could not be written.
+- Fix: commit the source pack first, then run `task packs:new` again. Nothing is left behind.
+
+### Packs usage
+
+- Symptom: `Unknown argument`, `Missing the new pack's ID` or `packs changed needs a base ref`.
+- Cause: bad arguments.
+- Fix: `task packs:new -- <id> [--from bastionpack] [--name N] [--author A] [--creators C] [--description D]`.
+
+### Packs changed failed
+
+- Symptom: `Cannot compare with "<ref>"` (from CI, `scripts/packs.ts changed`).
+- Cause: the ref does not exist locally, often because of a shallow checkout.
+- Fix: fetch the full history (`fetch-depth: 0`) and pass an existing ref.
 
 ## Pakku
 
@@ -84,13 +140,13 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `pakku-lock.json has no Minecraft version or loader`.
 - Cause: the lock was edited by hand or damaged by a merge.
-- Fix: `git checkout pakku-lock.json`, then re-apply your changes with `task mods:add` / `task mods:rm`. See [lockfile-merge-conflict](guides/lockfile-merge-conflict.md).
+- Fix: `git checkout packs/<id>/pakku-lock.json`, then re-apply your changes with `task mods:add` / `task mods:rm`. See [lockfile-merge-conflict](guides/lockfile-merge-conflict.md).
 
 ### Pakku config invalid
 
 - Symptom: `pakku.json` is unreadable, not valid JSON, or has an unexpected shape.
 - Cause: a hand-edit left a syntax error (trailing comma, missing quote) or a wrong field type.
-- Fix: restore it with `git checkout pakku.json` or fix the JSON, then `task doctor`.
+- Fix: restore it with `git checkout packs/<id>/pakku.json` or fix the JSON, then `task doctor`.
 
 ### Mods usage
 
@@ -102,7 +158,7 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `pakku add … failed`, `pakku diff failed`, or a failure "after changing the lock".
 - Cause: unknown slug, no version for Minecraft 1.21.1 + NeoForge, or a dependency problem.
-- Fix: read the Pakku output above the error and check the slug with `task mods:find`. If the lock changed, review the printed diff; undo with `git checkout pakku-lock.json pakku.json`.
+- Fix: read the Pakku output above the error and check the slug with `task mods:find`. If the lock changed, review the printed diff; undo with `git checkout pakku-lock.json pakku.json` in the pack folder.
 
 ### Stale config project
 
@@ -120,19 +176,19 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `task doctor` warns that Crash Assistant `modpack_creators` is empty or CHANGE_ME.
 - Cause: the shipped placeholder was never replaced. With an empty list the mod adds whoever launches the game as a creator, which breaks the added/removed mods diff in crash reports.
-- Fix: run `task init`, or put your Minecraft nickname in `modpack_creators` in `config/crash_assistant/config.toml`.
+- Fix: put your Minecraft nickname in `modpack_creators` in `packs/<id>/config/crash_assistant/config.toml`.
 
 ### Crash Assistant help link
 
 - Symptom: `task doctor` warns that Crash Assistant `help_link` is CHANGE_ME.
 - Cause: the placeholder was never replaced, so the help button opens the NeoForge Discord instead of your support page.
-- Fix: run `task init`, or set `help_link` (starting with `https://`) in `config/crash_assistant/config.toml`.
+- Fix: set `help_link` (starting with `https://`) in `packs/<id>/config/crash_assistant/config.toml`.
 
 ### Doctor check failed
 
 - Symptom: `task doctor` reports `<name> check failed` or `check skipped`.
 - Cause: that check could not run (unreadable `pakku.json` / `pakku-lock.json`, or an unexpected error).
-- Fix: read the message; usually `git checkout pakku-lock.json pakku.json` or `task setup`. Run `BASTION_DEBUG=1 task doctor` for a stack trace.
+- Fix: read the message; usually `git checkout` of the pack's `pakku-lock.json` and `pakku.json`, or `task setup`. Run `BASTION_DEBUG=1 task doctor` for a stack trace.
 
 ## Build and release
 
@@ -150,15 +206,15 @@ Each entry is symptom, cause, fix.
 
 ### Invalid version
 
-- Symptom: `… is not a valid semver` / `not a valid version` / `Missing version`.
+- Symptom: `… is not a valid semver` / `not a valid version` / `not a version of the pack` / `Missing version`.
 - Cause: versions are `MAJOR.MINOR.PATCH` with an optional `-prerelease`, no leading `v`.
-- Fix: for example `task release -- 1.2.0` or `task build VERSION=1.0.0-beta.1`.
+- Fix: for example `task release PACK=bastionpack -- 1.2.0` or `task build VERSION=1.0.0-beta.1`. A tag such as `bastionpack/1.2.0` is accepted only for that pack.
 
 ### Mrpack invalid
 
 - Symptom: `Cannot read … as an .mrpack`, `has no modrinth.index.json`, or `declares no known mod loader`.
 - Cause: a truncated or stale build.
-- Fix: delete `build/`, then `task build`.
+- Fix: delete `packs/<id>/build/`, then `task build`.
 
 ### Release branch
 
@@ -176,25 +232,25 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `The [Unreleased] section of CHANGELOG.md is empty`.
 - Cause: nothing is described for this release.
-- Fix: add bullets under `## [Unreleased]` in `CHANGELOG.md`, commit, retry.
+- Fix: add bullets under `## [Unreleased]` in `packs/<id>/CHANGELOG.md`, commit, retry.
 
 ### Release version exists
 
-- Symptom: `CHANGELOG.md already has a section for x` or `Tag x already exists`.
+- Symptom: `CHANGELOG.md already has a section for x` or `Tag <id>/x already exists`.
 - Cause: that version was already released.
 - Fix: pick a new version number.
 
 ### Release version order
 
 - Symptom: `Version x must be greater than the previous release y`.
-- Cause: the new version is not above the highest existing tag. Tags copied from the template repository count too.
+- Cause: the new version is not above the pack's highest `<id>/x.y.z` tag. Other packs' tags do not count.
 - Fix: bump higher, or delete tags that are not yours.
 
 ### Release out of date
 
 - Symptom: `Local main is behind or diverged from origin/main`.
 - Cause: someone (often the weekly mod-update PR) changed `main`.
-- Fix: `git pull --rebase`, then `task release -- x.y.z` again.
+- Fix: `git pull --rebase`, then `task release PACK=<id> -- x.y.z` again.
 
 ### Release git failed
 
@@ -230,9 +286,9 @@ Each entry is symptom, cause, fix.
 
 ### Publish mrpack missing
 
-- Symptom: `No .mrpack found in build/modrinth` or more than one.
+- Symptom: `No .mrpack found in packs/<id>/build/modrinth` or more than one.
 - Cause: nothing built yet, or stale files from older builds.
-- Fix: clear `build/modrinth/`, then `task build VERSION=x.y.z`.
+- Fix: clear `packs/<id>/build/modrinth/`, then `task build VERSION=x.y.z`.
 
 ### Publish version mismatch
 
@@ -274,7 +330,7 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `Modrinth request failed (HTTP 4xx)`.
 - Cause: wrong project slug/id or bad parameters.
-- Fix: for publishing check `MODRINTH_PROJECT_ID` (the id, not the slug); for `task mods:find` check the query.
+- Fix: for publishing check `modrinthProjectId` in `packs/<id>/pack.json` (the id, not the slug); for `task mods:find` check the query.
 
 ## GitHub Actions
 
@@ -348,31 +404,19 @@ Each entry is symptom, cause, fix.
 - Cause: script called directly with a wrong command.
 - Fix: use `task server:up`, `server:down`, `server:logs`, `server:update`.
 
+### Server port taken
+
+- Symptom: `Port 25565 is taken by the running server "<name>"`.
+- Cause: every pack's server uses port 25565 and the same playit tunnel, so only one can run.
+- Fix: `task server:down PACK=<name>`, then start this one. Each pack keeps its own world. If `<name>` is not one of your packs, stop that container with Docker.
+
 ### Server smoke failed
 
 - Symptom: `Server smoke test failed: … before it was ready`, with the last log lines.
 - Cause: usually a mod that cannot load on a dedicated server (client-only mod with the wrong side), a missing dependency, or too little memory. A transient installer download error can also cause it.
 - Fix: read the log tail and crash report in the output. If a mod is client-only, fix its `side` ([wrong-mod-side](guides/wrong-mod-side.md)). Then `task build` and `task server:smoke`. Re-run once for network errors.
 
-## Init and docs
-
-### Init invalid input
-
-- Symptom: `task init` rejects a name, author, description or slug.
-- Cause: empty, multi-line, or an invalid Modrinth slug.
-- Fix: re-run `task init` with valid values (see the message for the rule).
-
-### Init already initialized
-
-- Symptom: `This repository is already initialized as "…"`.
-- Cause: `pakku.json` no longer has the template name.
-- Fix: nothing to do; to redo it on purpose use `task init -- --force`.
-
-### Init failed
-
-- Symptom: `init failed partway`.
-- Cause: a file write failed midway.
-- Fix: follow the hint: re-run `task init` (nothing changed yet) or `task init -- --force`.
+## Docs
 
 ### Docs check failed
 

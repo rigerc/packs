@@ -6,7 +6,7 @@ The template ships `target: "modrinth"` and no CurseForge mods. Path A is verifi
 
 ## First: check alternatives and the license
 
-- `task mods:find -- <name>` for a Modrinth equivalent.
+- `task mods:find PACK=<id> -- <name>` for a Modrinth equivalent.
 - Modrinth only allows downloads from `cdn.modrinth.com`, `github.com`, `raw.githubusercontent.com` and `gitlab.com` in the `.mrpack` index. Anything else must ship inside the pack as an override.
 - Either way you are redistributing someone else's mod: its license must allow it (MIT, Apache-2.0, LGPL and similar do), or you need the author's written permission. Keep a link to the license for Modrinth moderation.
 - Mods without a declared license (for example the FTB mods) must not be redistributed. Avoid them on Modrinth.
@@ -20,31 +20,32 @@ Pakku resolves mods from GitHub Releases, and the `.mrpack` then downloads the j
 3. Add it to the pack (Pakku asks for confirmation):
 
     ```sh
-    task mods:add -- prj --gh <you>/<mod>
+    task mods:add PACK=<id> -- prj --gh <you>/<mod>
     ```
 
     Pin a release with `--gh <you>/<mod>@<tag>`. Without a pin, `task mods:update` (and the weekly update PR) moves to the newest release, so publish only builds for this pack's Minecraft version and loader in that repo.
 
 4. Set the side if it is not `BOTH` (`docs/guides/wrong-mod-side.md`). `task doctor` cannot cross-check GitHub projects against Modrinth.
 
-`task build` runs `pakku fetch` before exporting. Pakku needs the downloaded jar to compute the SHA-1 and SHA-512 the `.mrpack` requires, and without it the mod is silently left out ([Pakku #157](https://github.com/juraj-hrivnak/Pakku/issues/157)).
+`task build` runs `pakku fetch` before exporting, so the jar is there for Pakku to compute the SHA-1 and SHA-512 the `.mrpack` requires.
 
 ## Path B: multiplatform target (UNVERIFIED)
 
 Needs a CurseForge API key from https://console.curseforge.com/ (API keys tab).
 
 ```sh
-java -jar pakku.jar credentials set --cf-api-key <key>
-java -jar pakku.jar set -t multiplatform
-java -jar pakku.jar add prj --cf projecte
+cd packs/<id>
+java -jar ../../pakku.jar credentials set --cf-api-key <key>
+java -jar ../../pakku.jar set -t multiplatform
+java -jar ../../pakku.jar add prj --cf projecte
 ```
 
-Keep the key out of the repo and out of shell history where you can. Per the Pakku docs, a project not on the current platform is included as an override if it is marked redistributable (`pakku cfg prj -r`), otherwise dropped. Expect cross-platform mismatch warnings. After `task build`, check that the jar is under `overrides/mods/` in `build/modrinth/*.mrpack`. A multiplatform target also exports a CurseForge zip.
+Keep the key out of the repo and out of shell history where you can. Per the Pakku docs, a project not on the current platform is included as an override if it is marked redistributable (`pakku cfg prj -r`), otherwise dropped. Expect cross-platform mismatch warnings. After `task build PACK=<id>`, check that the jar is under `overrides/mods/` in `packs/<id>/build/modrinth/*.mrpack`. A multiplatform target also exports a CurseForge zip.
 
 ## Path C: manual jar (UNVERIFIED)
 
-For permissively licensed mods (such as MIT): download the jar for Minecraft 1.21.1 + NeoForge and put it in `.pakku/overrides/mods/`. No API key needed; updates are manual and the jar is committed to git. Make sure the license allows redistribution and keep it noted in `CHANGELOG.md`.
+For permissively licensed mods (such as MIT): download the jar for Minecraft 1.21.1 + NeoForge and put it in `packs/<id>/.pakku/overrides/mods/`. No API key needed; updates are manual and the jar is committed to git. Make sure the license allows redistribution and keep it noted in the pack's `CHANGELOG.md`.
 
 ## Verify it worked
 
-Unzip the built `.mrpack`. With path A the jar is listed in `modrinth.index.json` with a `github.com` download URL; with B or C it is under `overrides/mods/`. Then `task server:smoke` passes and the mod loads in Prism.
+Unzip the built `.mrpack`. With path A the jar is listed in `modrinth.index.json` with a `github.com` download URL; with B or C it is under `overrides/mods/`. Then `task server:smoke PACK=<id>` passes and the mod loads in the launcher.

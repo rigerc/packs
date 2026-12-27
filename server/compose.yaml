@@ -1,5 +1,6 @@
 # BastionPack local server: itzg/minecraft-server built from the SAME .mrpack friends install,
 # plus a playit.gg agent for a public address. Run through `task server:up`.
+# `-p <pack id>` (scripts/server.ts) overrides this name, so every pack has its own world volume.
 name: bastionpack
 
 services:
@@ -20,7 +21,8 @@ services:
             # A named volume, not a bind mount: on Docker Desktop for Windows a bind mount makes the
             # NeoForge install and every world save cross the Windows/Linux boundary (minutes, not seconds).
             - minecraft-data:/data
-            - ../build/modrinth:/modpacks:ro
+            # Compose sets COMPOSE_PROJECT_NAME from `-p`, which is the pack ID.
+            - ../packs/${COMPOSE_PROJECT_NAME}/build/modrinth:/modpacks:ro
             - ../build/authlib:/authlib:ro
         ports:
             - "25565:25565"

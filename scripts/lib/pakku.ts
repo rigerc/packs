@@ -35,15 +35,14 @@ export async function ensurePakku(opts: EnsurePakkuOptions): Promise<"present" |
 
 export async function pakku(
     args: string[],
-    opts: { cwd?: string; inherit?: boolean } = {},
+    opts: { cwd: string; inherit?: boolean },
 ): Promise<RunResult> {
-    const root = repoRoot();
-    const jar = join(root, "pakku.jar");
+    const jar = join(repoRoot(), "pakku.jar");
     if (!existsSync(jar)) {
         throw new BastionError("pakku.jar not found", {
             hint: "run `task setup`",
             docs: "docs/troubleshooting.md#pakku-missing",
         });
     }
-    return run("java", ["-jar", jar, ...args], { cwd: opts.cwd ?? root, inherit: opts.inherit });
+    return run("java", ["-jar", jar, ...args], { cwd: opts.cwd, inherit: opts.inherit });
 }

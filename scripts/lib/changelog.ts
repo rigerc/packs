@@ -58,6 +58,7 @@ export function promoteUnreleased(md: string, version: string, isoDate: string):
 }
 
 export interface ReleaseState {
+    id: string;
     version: string;
     branch: string;
     clean: boolean;
@@ -84,13 +85,14 @@ export function validateRelease(s: ReleaseState): void {
             docs: `${DOCS}#release-dirty-tree`,
         });
     }
-    if (s.tags.includes(s.version)) {
-        throw new BastionError(`Tag ${s.version} already exists`, {
+    const tag = `${s.id}/${s.version}`;
+    if (s.tags.includes(tag)) {
+        throw new BastionError(`Tag ${tag} already exists`, {
             hint: "choose a new version number",
             docs: `${DOCS}#release-version-exists`,
         });
     }
-    const prev = previousReleaseTag(s.tags);
+    const prev = previousReleaseTag(s.tags, s.id);
     if (prev !== null && compareSemver(s.version, prev) <= 0) {
         throw new BastionError(
             `Version ${s.version} must be greater than the previous release ${prev}`,

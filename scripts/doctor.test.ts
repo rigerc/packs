@@ -168,7 +168,7 @@ test("unknown Modrinth side is skipped", () => {
 test("malformed lock still reports tool checks and a lock error", async () => {
     writeFileSync(join(root, "pakku-lock.json"), "{nope");
     writeFileSync(join(root, "pakku.json"), JSON.stringify({ name: "t", version: "0" }));
-    const f = await runDoctor(root);
+    const f = await runDoctor(root, [{ id: "t", dir: root }]);
     assert.ok(f.some((x) => x.message.includes("Node")));
     assert.ok(f.some((x) => x.level === "error" && x.message.includes("pakku-lock.json")));
 });
@@ -195,7 +195,11 @@ test("Crash Assistant placeholders produce two separate warnings with docs ancho
     putCa(caToml('"CHANGE_ME"', '["CHANGE_ME"]'));
     const f = checkCrashAssistant(root, withCa);
     assert.equal(f.length, 2);
-    assert.ok(f.every((x) => x.level === "warn" && x.message.includes("task init")));
+    assert.ok(
+        f.every(
+            (x) => x.level === "warn" && x.message.includes("config/crash_assistant/config.toml"),
+        ),
+    );
     assert.ok(f[0]!.docs!.endsWith("#crash-assistant-creators"));
     assert.ok(f[1]!.docs!.endsWith("#crash-assistant-help-link"));
 });
