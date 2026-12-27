@@ -74,21 +74,21 @@ tasks:
         cmds:
             - git config core.hooksPath .githooks
 
-    setup:prism:
-        desc: Write instance.cfg and mmc-pack.json for this Prism instance (clone must be in <Prism>/instances/<name>/minecraft)
+    pandora:link:
+        desc: "Create or update the Pandora instance <id>-dev, linked to the pack folder"
         env:
             TASK_PACK: "{{.PACK}}"
             PACK_CWD: "{{.USER_WORKING_DIR}}"
         cmds:
-            - node scripts/prism.ts setup
+            - node scripts/pandora.ts link
 
-    prism:sync:
-        desc: Rewrite only mmc-pack.json from pakku-lock.json (after a Minecraft/NeoForge bump)
+    play:
+        desc: "Fetch a pack's mods, update its Pandora instance and start it: task play PACK=<id>"
         env:
             TASK_PACK: "{{.PACK}}"
             PACK_CWD: "{{.USER_WORKING_DIR}}"
         cmds:
-            - node scripts/prism.ts sync
+            - node scripts/pandora.ts play
 
     mods:find:
         desc: "Search Modrinth for mods compatible with this pack: task mods:find -- <query>"

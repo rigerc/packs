@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { run } from "./exec.ts";
+import { run, startDetached } from "./exec.ts";
 
 const win = { skip: process.platform !== "win32" };
 
@@ -34,4 +34,30 @@ test("run round-trips awkward arguments through a .cmd shim", win, async () => {
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
+});
+
+test("startDetached leaves a program that keeps running", async () => {
+    const r = await startDetached(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
+        settleMs: 500,
+    });
+    try {
+        assert.equal(r.running, true);
+        assert.ok(process.kill(r.pid, 0));
+    } finally {
+        process.kill(r.pid);
+    }
+});
+
+test("startDetached reports a program that exits at once", async () => {
+    const r = await startDetached(process.execPath, ["-e", "process.exit(3)"], {
+        settleMs: 30_000,
+    });
+    assert.deepEqual([r.running, r.code], [false, 3]);
+});
+
+test("startDetached rejects a program that does not exist", async () => {
+    await assert.rejects(
+        startDetached("bastion-no-such-program", [], { settleMs: 30_000 }),
+        /was not found/,
+    );
 });

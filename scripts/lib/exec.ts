@@ -87,3 +87,36 @@ export function run(cmd: string, args: string[], opts: RunOptions = {}): Promise
         child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
     });
 }
+
+export type DetachedResult = { pid: number; running: boolean; code: number };
+
+/**
+ * Starts a program that outlives this script. It waits `settleMs` for an early exit, so that a
+ * program that fails at once is not reported as started. Its output is discarded.
+ */
+export function startDetached(
+    cmd: string,
+    args: string[],
+    opts: { cwd?: string; env?: NodeJS.ProcessEnv; settleMs: number },
+): Promise<DetachedResult> {
+    return new Promise((resolve, reject) => {
+        const child = spawn(cmd, args, {
+            cwd: opts.cwd,
+            env: { ...process.env, ...opts.env },
+            stdio: "ignore",
+            detached: true,
+        });
+        const timer = setTimeout(() => {
+            child.unref();
+            resolve({ pid: child.pid!, running: true, code: 0 });
+        }, opts.settleMs);
+        child.on("error", (err: NodeJS.ErrnoException) => {
+            clearTimeout(timer);
+            reject(err.code === "ENOENT" ? missing(cmd) : err);
+        });
+        child.on("exit", (code) => {
+            clearTimeout(timer);
+            resolve({ pid: child.pid!, running: false, code: code ?? 1 });
+        });
+    });
+}

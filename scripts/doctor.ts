@@ -12,11 +12,19 @@ import {
     type ProjectSide,
 } from "./lib/lock.ts";
 import { createModrinthClient, defaultUserAgent, type ModrinthProject } from "./lib/modrinth.ts";
+import { checkBaseline, DEFAULTS } from "./lib/pack-baseline.ts";
 import { readPackMeta } from "./lib/pack-meta.ts";
 import { listPacks, resolvePack, selectedPack, type Pack } from "./lib/packs.ts";
 import { verifySha256 } from "./lib/pakku.ts";
 import { repoRoot } from "./lib/paths.ts";
-import { checkInstanceLayout, mmcPackMatches } from "./prism.ts";
+import {
+    instanceName,
+    instancePath,
+    instanceVersions,
+    linkState,
+    pandoraDir,
+    readInstanceInfo,
+} from "./pandora.ts";
 
 export type Finding = { level: "ok" | "warn" | "error"; message: string; docs?: string };
 
@@ -114,6 +122,55 @@ export function checkConfigProjects(lock: PakkuLock, config: PakkuConfig): Findi
             message: `pakku.json projects."${k}" matches no mod in pakku-lock.json (stale entry?)`,
             docs: `${TS}#stale-config-project`,
         }));
+}
+
+/** Copied over the player's own file on every update when shipped as a plain override. */
+const PLAYER_FILES = ["options.txt", "servers.dat"];
+/** Values that describe the computer the defaults were captured on. */
+const PERSONAL_KEYS = ["lastServer", "soundDevice", "fullscreenResolution"];
+
+function shippedPlayerFiles(root: string, config: PakkuConfig): string[] {
+    const lists = [config.overrides, config.server_overrides, config.client_overrides];
+    const found = PLAYER_FILES.filter((file) =>
+        lists.some((list = []) => {
+            const hit = (o: string) =>
+                o.includes("*") ? matchesGlob(file, o) : normalise(o) === file;
+            return (
+                list.some((o) => !o.startsWith("!") && hit(o)) &&
+                !list.some((o) => o.startsWith("!") && hit(o.slice(1)))
+            );
+        }),
+    );
+    for (const dir of ["overrides", "client-overrides", "server-overrides"]) {
+        for (const file of PLAYER_FILES) {
+            const rel = `.pakku/${dir}/${file}`;
+            if (existsSync(join(root, rel))) found.push(rel);
+        }
+    }
+    return found;
+}
+
+export function checkDefaultOptions(root: string, config: PakkuConfig): Finding[] {
+    const findings: Finding[] = shippedPlayerFiles(root, config).map((file) => ({
+        level: "error",
+        message: `${file} is shipped as an override and would replace players' own settings; use config/defaultoptions/ instead`,
+        docs: `${TS}#default-options-override`,
+    }));
+    const file = join(root, DEFAULTS);
+    if (!existsSync(file)) return findings;
+    const personal = readFileSync(file, "utf8")
+        .split(/\r?\n/)
+        .map((line) => /^([^:]+):(.*)$/.exec(line))
+        .filter((m) => m && PERSONAL_KEYS.includes(m[1]!) && !["", '""'].includes(m[2]!.trim()))
+        .map((m) => m![1]);
+    if (personal.length) {
+        findings.push({
+            level: "warn",
+            message: `${DEFAULTS} holds personal values (${personal.join(", ")}); delete those lines`,
+            docs: `${TS}#default-options-personal`,
+        });
+    }
+    return findings;
 }
 
 const CA_CONFIG = "config/crash_assistant/config.toml";
@@ -232,18 +289,42 @@ async function toolChecks(root: string): Promise<Finding[]> {
     return out;
 }
 
-function prismCheck(root: string, lock: PakkuLock): Finding {
-    const layout = checkInstanceLayout(root);
-    if (!layout.ok) {
-        return { level: "ok", message: "Prism: not inside a Prism instance (skipped)" };
+/** No instance is fine: CI and many contributors have none. */
+export function checkPandora(pandora: string, pack: Pack, lock: PakkuLock): Finding[] {
+    const instance = instancePath(pandora, pack.id);
+    const name = instanceName(pack.id);
+    if (!existsSync(instance)) return [{ level: "ok", message: `Pandora: no instance ${name}` }];
+    const findings: Finding[] = [];
+    const warn = (message: string, docs: string) => findings.push({ level: "warn", message, docs });
+    const outOfSync = `${TS}#pandora-out-of-sync`;
+    const state = linkState(instance, pack.dir);
+    if (state === "missing") {
+        warn(`Pandora ${name} has no .minecraft; run \`task pandora:link\``, outOfSync);
+    } else if (state !== "ok") {
+        const what = {
+            folder: "is a real folder",
+            broken: "is a broken link",
+            elsewhere: "links elsewhere",
+        }[state];
+        warn(
+            `Pandora ${name}: .minecraft ${what}, not the pack folder`,
+            `${TS}#pandora-link-conflict`,
+        );
     }
-    return mmcPackMatches(layout.instanceDir, lock)
-        ? { level: "ok", message: "Prism mmc-pack.json matches pakku-lock.json" }
-        : {
-              level: "warn",
-              message: "Prism mmc-pack.json differs from pakku-lock.json; run `task prism:sync`",
-              docs: `${TS}#prism-out-of-sync`,
-          };
+    const info = readInstanceInfo(instance);
+    if (Object.entries(instanceVersions(lock)).some(([k, v]) => info?.[k] !== v)) {
+        warn(`Pandora ${name} differs from pakku-lock.json; run \`task pandora:link\``, outOfSync);
+    }
+    if (existsSync(join(instance, "original_mods"))) {
+        warn(
+            `Pandora ${name} has its mods moved to original_mods; close the game, or open Pandora once if no game is running`,
+            `${TS}#pandora-game-running`,
+        );
+    }
+    if (findings.length === 0) {
+        findings.push({ level: "ok", message: `Pandora ${name} is linked and up to date` });
+    }
+    return findings;
 }
 
 async function safe(name: string, fn: () => Finding[] | Promise<Finding[]>): Promise<Finding[]> {
@@ -265,7 +346,7 @@ async function safe(name: string, fn: () => Finding[] | Promise<Finding[]>): Pro
     }
 }
 
-async function packChecks(root: string, pack: Pack): Promise<Finding[]> {
+async function packChecks(root: string, pack: Pack, pandora: string): Promise<Finding[]> {
     const findings: Finding[] = [];
     let lock: PakkuLock | undefined;
     let config: PakkuConfig | undefined;
@@ -290,8 +371,8 @@ async function packChecks(root: string, pack: Pack): Promise<Finding[]> {
     });
     if (lock) {
         const l = lock;
-        findings.push(...(await safe("Prism", () => [prismCheck(pack.dir, l)])));
-    } else findings.push(skipped("Prism"));
+        findings.push(...(await safe("Pandora", () => checkPandora(pandora, pack, l))));
+    } else findings.push(skipped("Pandora"));
     if (config) {
         const c = config;
         findings.push(...(await safe("overrides", () => findDuplicateOverrides(pack.dir, c))));
@@ -304,6 +385,12 @@ async function packChecks(root: string, pack: Pack): Promise<Finding[]> {
     const c = config;
     findings.push(...(await safe("config projects", () => checkConfigProjects(l, c))));
     findings.push(...(await safe("Crash Assistant", () => checkCrashAssistant(pack.dir, l))));
+    findings.push(
+        ...(await safe("pack baseline", () =>
+            checkBaseline(pack.dir, l).map((p) => ({ level: "error", ...p })),
+        )),
+    );
+    findings.push(...(await safe("default options", () => checkDefaultOptions(pack.dir, c))));
 
     const ids = l.projects
         .map((p) => p.id["modrinth"] ?? p.slug["modrinth"])
@@ -325,10 +412,14 @@ async function packChecks(root: string, pack: Pack): Promise<Finding[]> {
 }
 
 /** Checks the tools once, then each given pack; messages name the pack when there are several. */
-export async function runDoctor(root: string, packs: Pack[]): Promise<Finding[]> {
+export async function runDoctor(
+    root: string,
+    packs: Pack[],
+    pandora: string = pandoraDir(),
+): Promise<Finding[]> {
     const findings = await safe("tool", () => toolChecks(root));
     for (const pack of packs) {
-        const own = await packChecks(root, pack);
+        const own = await packChecks(root, pack, pandora);
         findings.push(
             ...(packs.length > 1
                 ? own.map((f) => ({ ...f, message: `${pack.id}: ${f.message}` }))

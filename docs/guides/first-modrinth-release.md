@@ -2,7 +2,7 @@
 
 Use this when you are publishing a new pack to Modrinth for the first time.
 
-New Modrinth projects are reviewed manually, which can take days. Until approved, the GitHub Release `.mrpack` is the fallback: Prism and the Modrinth App can import it.
+New Modrinth projects are reviewed manually, which can take days. Until approved, the GitHub Release `.mrpack` is the fallback: PandoraLauncher and the Modrinth App can import it.
 
 ## One-time setup
 
@@ -38,4 +38,4 @@ If the upload step fails, the GitHub Release still exists; re-run the job, or se
 
 ## Verify it worked
 
-The version appears under the project's Versions on Modrinth (listed once the project is approved), and importing it in Prism gives a launchable instance.
+The version appears under the project's Versions on Modrinth (listed once the project is approved), and importing it in a launcher gives a launchable instance.

@@ -8,19 +8,18 @@ import {
     writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { renderInstanceCfg } from "../prism.ts";
 import { freshChangelog } from "./changelog.ts";
 import { BastionError } from "./errors.ts";
 import { run } from "./exec.ts";
 import { readConfig, writeConfig } from "./lock.ts";
 import { parseGithubRemote } from "./modrinth.ts";
+import { checkBaseline } from "./pack-baseline.ts";
 import { emptyPackMeta } from "./pack-meta.ts";
 import { listPacks, packDir, resolvePack } from "./packs.ts";
 
 const DOCS = "docs/troubleshooting.md";
 const NICKNAME = /^[A-Za-z0-9_]{3,16}$/;
 const CRASH_ASSISTANT_CONFIG = "config/crash_assistant/config.toml";
-const INSTANCE_CFG = ".pakku/prism-overrides/instance.cfg";
 
 export type NewPackOptions = {
     id: string;
@@ -153,8 +152,6 @@ function render(dir: string, o: NewPackOptions, a: PackAnswers): void {
     if (existsSync(crash)) {
         writeFileSync(crash, renderCrashAssistantConfig(readFileSync(crash, "utf8"), a));
     }
-    const instance = join(dir, INSTANCE_CFG);
-    if (existsSync(instance)) writeFileSync(instance, renderInstanceCfg(a.name));
 }
 
 /**
@@ -198,6 +195,13 @@ export async function newPack(root: string, o: NewPackOptions): Promise<string> 
             });
         }
         render(tmp, o, answers);
+        const problems = checkBaseline(tmp);
+        if (problems.length) {
+            throw new BastionError(
+                `packs/${source.id} lacks what every pack needs: ${problems.map((p) => p.message).join("; ")}`,
+                { hint: "fix the source pack, commit, and retry", docs: problems[0]!.docs },
+            );
+        }
         renameSync(tmp, dest);
     } catch (e) {
         rmSync(tmp, { recursive: true, force: true });

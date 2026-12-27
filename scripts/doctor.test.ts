@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import {
     checkConfigProjects,
     checkCrashAssistant,
+    checkDefaultOptions,
+    checkPandora,
     compareSides,
     findDuplicateOverrides,
     parseCrashAssistantConfig,
@@ -13,6 +15,7 @@ import {
 } from "./doctor.ts";
 import type { LockProject, PakkuConfig, PakkuLock } from "./lib/lock.ts";
 import type { ModrinthProject } from "./lib/modrinth.ts";
+import { linkInstance } from "./pandora.ts";
 
 function proj(slug: string, id: string, side?: LockProject["side"]): LockProject {
     return {
@@ -168,7 +171,7 @@ test("unknown Modrinth side is skipped", () => {
 test("malformed lock still reports tool checks and a lock error", async () => {
     writeFileSync(join(root, "pakku-lock.json"), "{nope");
     writeFileSync(join(root, "pakku.json"), JSON.stringify({ name: "t", version: "0" }));
-    const f = await runDoctor(root, [{ id: "t", dir: root }]);
+    const f = await runDoctor(root, [{ id: "t", dir: root }], join(root, "pandora"));
     assert.ok(f.some((x) => x.message.includes("Node")));
     assert.ok(f.some((x) => x.level === "error" && x.message.includes("pakku-lock.json")));
 });
@@ -218,4 +221,85 @@ test("Crash Assistant check is skipped without the mod or without the file", () 
     assert.deepEqual(checkCrashAssistant(root, lockOf(proj("sodium", "s1"))), []);
     rmSync(join(root, CA));
     assert.deepEqual(checkCrashAssistant(root, withCa), []);
+});
+
+const DEFAULTS = "config/defaultoptions/options.txt";
+const putText = (rel: string, text: string) => {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), text);
+};
+
+test("options.txt or servers.dat shipped as an override is an error", () => {
+    put(".pakku/overrides/options.txt");
+    put(".pakku/client-overrides/servers.dat");
+    const f = checkDefaultOptions(root, cfg(undefined, { overrides: ["config"] }));
+    assert.equal(f.length, 2);
+    assert.ok(f.every((x) => x.level === "error"));
+    assert.ok(f.every((x) => x.docs!.endsWith("#default-options-override")));
+});
+
+test("a pakku.json override entry for a player file is an error unless excluded", () => {
+    const errors = (extra: Partial<PakkuConfig>) =>
+        checkDefaultOptions(root, cfg(undefined, extra)).length;
+    assert.equal(errors({ overrides: ["./options.txt"] }), 1);
+    assert.equal(errors({ client_overrides: ["*.dat"] }), 1);
+    assert.equal(errors({ overrides: ["*.txt", "!options.txt"] }), 0);
+    assert.equal(errors({ overrides: ["config", "config/defaultoptions/options.txt"] }), 0);
+});
+
+test("personal values in the defaults warn; empty ones do not", () => {
+    putText(DEFAULTS, 'lastServer:\r\nsoundDevice:""\r\nautoJump:false\r\n');
+    assert.deepEqual(checkDefaultOptions(root, cfg()), []);
+    putText(
+        DEFAULTS,
+        'lastServer:mc.example.org\nsoundDevice:"Headset"\nfullscreenResolution:1920x1080@60:24\n',
+    );
+    const f = checkDefaultOptions(root, cfg());
+    assert.equal(f.length, 1);
+    assert.equal(f[0]!.level, "warn");
+    assert.match(f[0]!.message, /lastServer, soundDevice, fullscreenResolution/);
+});
+
+const VERSIONS = { ...lockOf(), loaders: { neoforge: "21.1.264" } };
+const linked = () => {
+    const dir = join(root, "pack");
+    mkdirSync(dir);
+    const pack = { id: "t", dir };
+    const pandora = join(root, "pandora");
+    const { dir: instance } = linkInstance({ pandora, pack, lock: VERSIONS });
+    return { pack, pandora, instance };
+};
+const anchors = (f: { docs?: string }[]) => f.map((x) => x.docs?.split("#")[1]);
+
+test("no Pandora instance is fine, and so is a fresh link", () => {
+    const none = checkPandora(join(root, "none"), { id: "t", dir: root }, VERSIONS);
+    assert.deepEqual(
+        none.map((f) => f.level),
+        ["ok"],
+    );
+    const { pack, pandora } = linked();
+    assert.deepEqual(
+        checkPandora(pandora, pack, VERSIONS).map((f) => f.level),
+        ["ok"],
+    );
+});
+
+test("an outdated instance and leftover original_mods are reported", () => {
+    const { pack, pandora, instance } = linked();
+    mkdirSync(join(instance, "original_mods"));
+    const bumped = { ...VERSIONS, loaders: { neoforge: "21.1.999" } };
+    const f = checkPandora(pandora, pack, bumped);
+    assert.deepEqual(anchors(f), ["pandora-out-of-sync", "pandora-game-running"]);
+});
+
+test("missing, broken and foreign links are reported", () => {
+    const { pack, pandora, instance } = linked();
+    const link = join(instance, ".minecraft");
+    unlinkSync(link);
+    assert.deepEqual(anchors(checkPandora(pandora, pack, VERSIONS)), ["pandora-out-of-sync"]);
+    symlinkSync(join(root, "gone"), link, "junction");
+    assert.match(checkPandora(pandora, pack, VERSIONS)[0]!.message, /broken link/);
+    unlinkSync(link);
+    mkdirSync(link);
+    assert.deepEqual(anchors(checkPandora(pandora, pack, VERSIONS)), ["pandora-link-conflict"]);
 });

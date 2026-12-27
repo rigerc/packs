@@ -7,6 +7,7 @@ import type { RunResult } from "./lib/exec.ts";
 import { pakku } from "./lib/pakku.ts";
 import { selectedPack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
+import { assertGameStopped, pandoraDir } from "./pandora.ts";
 
 const USAGE_DOCS = "docs/troubleshooting.md#mods-usage";
 
@@ -97,6 +98,14 @@ export async function changeMods(
                 },
             );
         }
+        // Pandora has no pre-launch command, so mods/ must be ready for its Play button.
+        const fetched = await deps.pakku(["fetch"], { inherit: true });
+        if (fetched.code !== 0) {
+            throw new BastionError(`pakku fetch failed (exit ${fetched.code})`, {
+                hint: "the lock was changed; run `task setup` once the download works",
+                docs: "docs/troubleshooting.md#pakku-fetch",
+            });
+        }
     } finally {
         rmSync(before, { force: true });
     }
@@ -106,8 +115,11 @@ if (import.meta.main) {
     main(async () => {
         const { cmd, rest } = parseModsArgs(process.argv.slice(2));
         const root = repoRoot();
-        const { dir } = selectedPack(root);
+        const { id, dir } = selectedPack(root);
         if (cmd === "find") await find(root, dir, rest.join(" "));
-        else await changeMods(dir, cmd, rest);
+        else {
+            assertGameStopped(pandoraDir(), id);
+            await changeMods(dir, cmd, rest);
+        }
     });
 }

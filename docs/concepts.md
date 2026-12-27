@@ -28,7 +28,7 @@ Overrides are files copied into the instance as-is:
 - `config/`, `defaultconfigs/`, `kubejs/` go to everyone (listed in `overrides` in `pakku.json`).
 - `.pakku/overrides/` also goes to everyone, `.pakku/client-overrides/` and `.pakku/server-overrides/` to one side only.
 - Never put the same path in two places (Pakku issue #120). `task doctor` warns about it.
-- `.pakku/prism-overrides/` is not exported: it is the template for the Prism instance files.
+- `config/defaultoptions/` holds first-launch game options and keys ([guide](guides/default-options.md)).
 
 ## Versions
 

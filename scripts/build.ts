@@ -1,8 +1,9 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
+import { assertWebServerOff } from "./lib/pack-baseline.ts";
 import { pakku } from "./lib/pakku.ts";
 import { selectedPack, stripPackPrefix } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
@@ -62,6 +63,8 @@ export async function build(opts: {
     await rm(modrinthDir, { recursive: true, force: true });
     await rm(serverDir, { recursive: true, force: true });
     await rm(curseforgeDir, { recursive: true, force: true });
+
+    if (existsSync(join(opts.dir, "pakku-lock.json"))) assertWebServerOff(opts.dir);
 
     // Restore the exact original bytes; `pakku cfg` rewrites the file in its own format.
     const original = await readFile(configFile);

@@ -18,6 +18,7 @@ import { run } from "./exec.ts";
 import { parseGithubRemote } from "./modrinth.ts";
 import { emptyPackMeta, readPackMeta } from "./pack-meta.ts";
 import { defaultHelpLink, newPack, renderCrashAssistantConfig } from "./pack-new.ts";
+import { BASE_OPTIONS } from "./pack-baseline.ts";
 import { listPacks } from "./packs.ts";
 
 const CA = "config/crash_assistant/config.toml";
@@ -45,6 +46,13 @@ function put(rel: string, text: string) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     writeFileSync(join(root, rel), text);
 }
+const lock = JSON.stringify({
+    target: "modrinth",
+    mc_versions: ["1.21.1"],
+    loaders: { neoforge: "1" },
+    projects: [{ slug: { modrinth: "default-options" } }],
+});
+const defaults = BASE_OPTIONS.map((key) => `${key}:x\n`).join("");
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 
 beforeEach(() => {
@@ -52,7 +60,8 @@ beforeEach(() => {
     git("init", "-q");
     put("packs/.gitignore", "/*/mods/\n");
     put("packs/source/pakku.json", JSON.stringify(config));
-    put("packs/source/pakku-lock.json", '{"lock":true}');
+    put("packs/source/pakku-lock.json", lock);
+    put("packs/source/config/defaultoptions/options.txt", defaults);
     put("packs/source/CHANGELOG.md", "old history");
     put(`packs/source/${CA}`, caToml);
     put("packs/source/kubejs/server_scripts/a.js", "// a");
@@ -80,7 +89,8 @@ test("copies tracked files and writes fresh metadata", async () => {
         description: 'A "cozy" pack',
         version: "0.0.0-dev",
     });
-    assert.equal(read("packs/tea/pakku-lock.json"), '{"lock":true}');
+    assert.equal(read("packs/tea/pakku-lock.json"), lock);
+    assert.equal(read("packs/tea/config/defaultoptions/options.txt"), defaults);
     assert.equal(read("packs/tea/kubejs/server_scripts/a.js"), "// a");
     assert.equal(read("packs/tea/CHANGELOG.md"), freshChangelog());
     assert.match(read("packs/tea/README.md"), /^# Engineer's Tea$/m);
@@ -132,6 +142,16 @@ test("a failure while writing removes the temporary folder", async () => {
     put("packs/source/pakku.json", "{broken");
     const before = readdirSync(join(root, "packs")).sort();
     await assert.rejects(newPack(root, { id: "tea", from: "source" }), BastionError);
+    assert.deepEqual(readdirSync(join(root, "packs")).sort(), before);
+});
+
+test("a source pack below the baseline is refused and leaves nothing behind", async () => {
+    put("packs/source/config/defaultoptions/options.txt", "autoJump:false\n");
+    const before = readdirSync(join(root, "packs")).sort();
+    await assert.rejects(
+        newPack(root, { id: "tea", from: "source" }),
+        (e: unknown) => e instanceof BastionError && /default-options-missing/.test(e.docs!),
+    );
     assert.deepEqual(readdirSync(join(root, "packs")).sort(), before);
 });
 

@@ -15,15 +15,15 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 
 ## Setup and packs
 
-| Task                     | Does                                                                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `task setup`             | Install npm dependencies, download the pinned Pakku (checksum verified), enable git hooks, fetch the mods of the selected or only pack. Idempotent.    |
-| `task packs:list`        | ID, name, Minecraft and loader version and latest release of every pack.                                                                               |
-| `task packs:new -- <id>` | Create a pack from another. Flags: `--from <id>` (default `bastionpack`), `--name N`, `--author A`, `--creators NICKS`, `--description D`.             |
-| `task doctor`            | pack: diagnose tools, `pakku.jar`, mod sides, duplicate overrides. `ALL=true` checks every pack. Each finding links to the docs.                       |
-| `task hooks:install`     | Enable the repo git hooks (`.githooks`).                                                                                                               |
-| `task setup:prism`       | pack: write `instance.cfg` and `mmc-pack.json`. Does not work with the `packs/` layout; [link by hand](../getting-started.md#3-link-a-prism-instance). |
-| `task prism:sync`        | pack: rewrite only `mmc-pack.json`. Same limit as `setup:prism`.                                                                                       |
+| Task                     | Does                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `task setup`             | Install npm dependencies, download the pinned Pakku (checksum verified), enable git hooks, fetch the mods of the selected or only pack. Idempotent. |
+| `task packs:list`        | ID, name, Minecraft and loader version and latest release of every pack.                                                                            |
+| `task packs:new -- <id>` | Create a pack from another. Flags: `--from <id>` (default `bastionpack`), `--name N`, `--author A`, `--creators NICKS`, `--description D`.          |
+| `task doctor`            | pack: diagnose tools, `pakku.jar`, mod sides, duplicate overrides. `ALL=true` checks every pack. Each finding links to the docs.                    |
+| `task hooks:install`     | Enable the repo git hooks (`.githooks`).                                                                                                            |
+| `task pandora:link`      | pack: create or update the Pandora instance `<id>-dev`, linked to the pack folder. Safe to repeat.                                                  |
+| `task play`              | pack: fetch mods, update the instance and start it. `PANDORA_BIN` and `PANDORA_DIR` override the [defaults](../troubleshooting.md#pandora).         |
 
 ## Mods
 
@@ -33,6 +33,8 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 | `task mods:add -- <slug...>` | pack: add mods through Pakku and print the lock diff.    |
 | `task mods:rm -- <slug...>`  | pack: remove mods and print the lock diff.               |
 | `task mods:update`           | pack: update all mods, or only `-- <slug...>`.           |
+
+`mods:add`, `mods:rm` and `mods:update` fetch the jars afterwards, and refuse while the game runs from the [Pandora instance](../troubleshooting.md#pandora-game-running).
 
 ## Quality
 

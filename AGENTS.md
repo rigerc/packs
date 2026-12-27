@@ -13,7 +13,7 @@ Guide for AI coding agents (and humans) working in this repository. BastionPack 
 | `packs/<id>/CHANGELOG.md`    | This pack's changelog.                                                                                                      |
 | `packs/<id>/kubejs/`         | KubeJS scripts (JavaScript only).                                                                                           |
 | `packs/<id>/config/`         | Mod configs shipped as overrides (also `defaultconfigs/`).                                                                  |
-| `packs/<id>/.pakku/`         | Pakku overrides (`overrides/`, `client-overrides/`, `server-overrides/`) and `prism-overrides/` (not exported).             |
+| `packs/<id>/.pakku/`         | Pakku overrides (`overrides/`, `client-overrides/`, `server-overrides/`).                                                   |
 | `packs/.gitignore`           | Minecraft ignore rules for all packs.                                                                                       |
 | `Taskfile.yml`               | The single entry point; also pins Pakku (`PAKKU_VERSION`, `PAKKU_SHA256`). `pakku.jar` lives beside it.                     |
 | `scripts/`                   | Node 26 TypeScript (run natively, erasable syntax, `.ts` imports) behind the tasks. Tests are `*.test.ts` next to the code. |
@@ -26,7 +26,7 @@ Guide for AI coding agents (and humans) working in this repository. BastionPack 
 
 Run `task --list` for the live list. Details: `docs/reference/tasks.md`.
 
-`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `setup:prism`, `prism:sync`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `release`, `publish:modrinth`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
+`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `pandora:link`, `play`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `release`, `publish:modrinth`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
 
 Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pack; otherwise they stop. `task doctor ALL=true` checks every pack. Pack IDs are permanent (release tags, world volumes and links use them).
 
@@ -48,7 +48,7 @@ Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pa
 - `README.md`: what it is, 5-minute start, credits.
 - `docs/getting-started.md`, `docs/concepts.md`, `docs/players.md`
 - `docs/troubleshooting.md`: symptom, cause, fix; every script error links here.
-- `docs/guides/`: one task per page (wrong mod side, CF-only mods, server, releases, KubeJS, performance, EMI).
+- `docs/guides/`: one task per page (wrong mod side, CF-only mods, server, releases, KubeJS, performance, EMI, default options).
 - `docs/reference/`: `tasks.md`, `workflows.md`, `configuration.md`, `pakku.md`.
 - **Pakku is not in Context7.** Use `docs/reference/pakku.md` (condensed) or https://juraj-hrivnak.github.io/Pakku/.
 - `docs/superpowers/` holds design history and is not copied into packs.

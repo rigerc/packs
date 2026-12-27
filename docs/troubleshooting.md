@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Use this when a `task` command printed an error with a `docs:` link, or something in the pack misbehaves. Every error from the scripts links to a section below. Start with `task doctor`: it checks your tools, `pakku.jar`, the Prism instance, mod sides and override paths in one go. Pack files such as `pakku.json` live in `packs/<id>/`; add `PACK=<id>` to a task, or run it from inside that folder.
+Use this when a `task` command printed an error with a `docs:` link, or something in the pack misbehaves. Every error from the scripts links to a section below. Start with `task doctor`: it checks your tools, `pakku.jar`, the Pandora instance, mod sides and override paths in one go. Pack files such as `pakku.json` live in `packs/<id>/`; add `PACK=<id>` to a task, or run it from inside that folder.
 
 Each entry is symptom, cause, fix.
 
@@ -172,6 +172,30 @@ Each entry is symptom, cause, fix.
 - Cause: the same path in both places makes Pakku's export pick a winner unpredictably (Pakku issue #120).
 - Fix: keep the file in one place only. See [configuration](reference/configuration.md).
 
+### Default options override
+
+- Symptom: `task doctor` errors that `options.txt` or `servers.dat` is shipped as an override.
+- Cause: a `pakku.json` override list or a `.pakku/*overrides/` folder contains the file, so updates replace the player's own.
+- Fix: remove it from there and put the defaults in `config/defaultoptions/` ([guide](guides/default-options.md)).
+
+### Default options missing
+
+- Symptom: `task doctor`, `task test` or `task packs:new` says the Default Options mod is not in the lock, or `config/defaultoptions/options.txt` is missing or does not set a base option.
+- Cause: every pack must ship the mod and a value for `tutorialStep`, `skipMultiplayerWarning`, `onboardAccessibility`, `autoJump`, `guiScale` and `soundCategory_master`.
+- Fix: `task mods:add PACK=<id> -- default-options`, then capture or add the lines ([guide](guides/default-options.md)). For `task packs:new`, fix and commit the source pack.
+
+### KubeJS web server enabled
+
+- Symptom: `task build`, `task doctor` or `task test` rejects `kubejs/config/web_server.json`.
+- Cause: the file is missing, `enabled` is not `false`, or `auth` holds a login token. Pakku exports it even when the change is not committed, so the pack would ship your token.
+- Fix: `git restore packs/<id>/kubejs/config/web_server.json`. A pack that lacks the file needs `{"enabled": false, "port": 61423, "public_address": "", "auth": ""}`.
+
+### Default options personal
+
+- Symptom: `task doctor` warns about `lastServer`, `soundDevice` or `fullscreenResolution`.
+- Cause: the captured `options.txt` still describes your computer.
+- Fix: delete those lines from `config/defaultoptions/options.txt`.
+
 ### Crash Assistant creators
 
 - Symptom: `task doctor` warns that Crash Assistant `modpack_creators` is empty or CHANGE_ME.
@@ -340,25 +364,39 @@ Each entry is symptom, cause, fix.
 - Cause: the repository (or organization) workflow permission that lets `GITHUB_TOKEN` open pull requests is off.
 - Fix: Settings, Actions, General, Workflow permissions, tick **Allow GitHub Actions to create and approve pull requests**. If it is greyed out, the organization setting overrides it; ask an owner, or set a `BOT_TOKEN` secret instead. Then re-run "Mod updates"; the `bot/mod-updates` branch is reused.
 
-## Prism
+## Pandora
 
-### Prism layout
+The development instance is `<id>-dev` in PandoraLauncher's data folder: `PANDORA_DIR` if set, else `~/.local/share/PandoraLauncher` (`$XDG_DATA_HOME`), `~/Library/Application Support/PandoraLauncher` or `%APPDATA%\PandoraLauncher`. A portable launcher keeps it next to its executable, so set `PANDORA_DIR` to that `PandoraLauncher` folder.
 
-- Symptom: `task setup:prism` refuses to run.
-- Cause: the clone is not at `<Prism>/instances/<name>/minecraft`.
-- Fix: clone into that exact place (see [getting-started](getting-started.md)). Close Prism first, then `task setup:prism`.
+### Pandora not found
 
-### Prism lock
+- Symptom: `task play` says `Cannot run pandora_launcher`.
+- Cause: the launcher is not on `PATH`.
+- Fix: put `pandora_launcher` on `PATH`, or set `PANDORA_BIN` to the full path of the executable.
 
-- Symptom: `pakku-lock.json has no Minecraft version or NeoForge loader` or `Invalid pack name for instance.cfg`.
-- Cause: the lock lacks NeoForge (this template is NeoForge-only) or `name` in `pakku.json` is empty or multi-line.
-- Fix: restore the lock from git; set a single-line `name` in `pakku.json`.
+### Pandora start failed
 
-### Prism out of sync
+- Symptom: `PandoraLauncher stopped with exit code ...`.
+- Cause: the launcher quit right after it was started, for example without a graphical session.
+- Fix: read `launcher.log` in the data folder, or start the launcher by hand and press Play on `<id>-dev`.
 
-- Symptom: `Prism mmc-pack.json differs from pakku-lock.json`.
-- Cause: Minecraft or NeoForge changed in the lock but the instance still has the old versions.
-- Fix: close Prism, `task prism:sync`.
+### Pandora link conflict
+
+- Symptom: `.minecraft` of `<id>-dev` is a real folder or links elsewhere, or `info_v1.json` is unreadable. `task` never overwrites either.
+- Cause: the instance was made by hand, or the repository was moved.
+- Fix: for a link, delete only the link (`rm <instance>/.minecraft`, without a trailing slash; on Windows `rmdir`). For a real folder, move what you want to keep into `packs/<id>/` and delete the instance in Pandora. Then `task pandora:link PACK=<id>`.
+
+### Pandora out of sync
+
+- Symptom: `task doctor` says the instance differs from `pakku-lock.json` or has no `.minecraft`.
+- Cause: the Minecraft or NeoForge version changed, or the link was removed.
+- Fix: `task pandora:link PACK=<id>`.
+
+### Pandora game running
+
+- Symptom: a task refuses to fetch or change mods because `original_mods` exists.
+- Cause: while the game runs, Pandora moves `mods/` to `<instance>/original_mods` and discards changes to `mods/` afterwards. A killed launcher leaves it behind.
+- Fix: close the game, or open Pandora once if no game is running; it restores the folder.
 
 ## Server
 

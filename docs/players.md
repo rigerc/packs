@@ -5,10 +5,12 @@ Use this when you want to play the pack or join its server, and you do not need 
 ## Install
 
 - **Modrinth App**: open the pack's Modrinth page and click Install.
+- **PandoraLauncher**: download the `.mrpack` and import it on the import page. This is the normal route.
+- **PandoraLauncher, fork builds only (preview)**: builds of [rigerc/PandoraLauncher](https://github.com/rigerc/PandoraLauncher) with Pakku import also take the folder link `https://github.com/rigerc/packs/tree/main/packs/<id>`. It follows `main`, so you get unreleased changes and the pack shows as `0.0.0-dev`.
 - **Prism Launcher**: Add instance, Import from Modrinth (search the pack), or Import and pick a downloaded `.mrpack`.
 - If the pack is not approved on Modrinth yet, download the `.mrpack` from the GitHub Releases page (one release per pack and version, titled `<name> x.y.z`) and import that file in Prism or the Modrinth App.
 
-Give the game at least 4 GB of RAM (6 GB for bigger packs). Java 21 is bundled by both launchers.
+Give the game at least 4 GB of RAM (6 GB for bigger packs). The launchers bring their own Java 21.
 
 ## Join the server
 

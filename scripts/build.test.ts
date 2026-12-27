@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { build, restoreOnSignal } from "./build.ts";
 import { BastionError } from "./lib/errors.ts";
+import { listOverrides } from "./lib/mrpack.ts";
 import type { pakku } from "./lib/pakku.ts";
 
 const original = '{\n    "name": "T",\n    "version": "0.0.0-dev"\n}';
@@ -185,4 +186,56 @@ test("without serverpack the serverpack zip Pakku writes is removed", async () =
     const out = await build({ dir: root, version: "1.0.0", serverpack: false, pakkuRunner: r });
     assert.equal(out.serverpack, undefined);
     assert.ok(!existsSync(join(root, "build", "serverpack")));
+});
+
+// A real `pakku export` of a fixture pack with no mods (no network), using the override lists the
+// packs ship with.
+test("default options are in the .mrpack as an override", async () => {
+    const shipped = JSON.parse(
+        readFileSync(join(import.meta.dirname, "../packs/bastionpack/pakku.json"), "utf8"),
+    ) as { overrides: string[] };
+    writeFileSync(
+        join(root, "pakku.json"),
+        JSON.stringify({ name: "T", version: "0.0.0-dev", overrides: shipped.overrides }),
+    );
+    writeFileSync(
+        join(root, "pakku-lock.json"),
+        JSON.stringify({
+            target: "modrinth",
+            mc_versions: ["1.21.1"],
+            loaders: { neoforge: "21.1.264" },
+            projects: [],
+            lockfile_version: 2,
+        }),
+    );
+    mkdirSync(join(root, "config", "defaultoptions"), { recursive: true });
+    writeFileSync(join(root, "config", "defaultoptions", "options.txt"), "version:3955\n");
+
+    const { mrpack } = await build({ dir: root, version: "1.0.0", serverpack: false });
+    assert.ok(
+        (await listOverrides(mrpack)).includes("overrides/config/defaultoptions/options.txt"),
+    );
+});
+
+test("build stops before Pakku when KubeJS's web server is not off", async () => {
+    writeFileSync(
+        join(root, "pakku-lock.json"),
+        JSON.stringify({
+            target: "modrinth",
+            mc_versions: ["1.21.1"],
+            loaders: { neoforge: "1" },
+            projects: [{ slug: { modrinth: "kubejs" } }],
+        }),
+    );
+    const calls: string[][] = [];
+    await assert.rejects(
+        build({
+            dir: root,
+            version: "1.0.0",
+            serverpack: false,
+            pakkuRunner: runner(() => {}, calls),
+        }),
+        (e: unknown) => e instanceof BastionError && /kubejs-web-server-enabled/.test(e.docs!),
+    );
+    assert.deepEqual(calls, []);
 });

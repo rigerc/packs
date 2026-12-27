@@ -110,3 +110,32 @@ test("pakku failure without lock change errors without diff", async () => {
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test("a successful change fetches the mods afterwards", async () => {
+    const dir = fixture();
+    const calls: string[] = [];
+    try {
+        await changeMods(dir, "add", ["x"], {
+            pakku: async (a) => (calls.push(a[0]!), res(0)),
+            log: () => {},
+        });
+        assert.deepEqual(calls, ["add", "diff", "fetch"]);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("a failing fetch after a change is reported", async () => {
+    const dir = fixture();
+    try {
+        await assert.rejects(
+            changeMods(dir, "update", [], {
+                pakku: async (a) => res(a[0] === "fetch" ? 1 : 0),
+                log: () => {},
+            }),
+            (e: BastionError) => e instanceof BastionError && /pakku-fetch/.test(e.docs!),
+        );
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

@@ -26,7 +26,6 @@ const ignored = (path: string) =>
 
 test("generated, personal and secret files are ignored in every pack", () => {
     for (const path of [
-        "kubejs/config/web_server.json", // holds an auth token
         "options.txt",
         "mods/x.jar",
         "saves/world/level.dat",
@@ -44,6 +43,7 @@ test("generated, personal and secret files are ignored in every pack", () => {
 test("shipped files stay tracked", () => {
     for (const path of [
         "config/defaultoptions/options.txt",
+        "kubejs/config/web_server.json", // committed switched off, so KubeJS starts no server
         "config/defaultoptions/extra/config/some-client.toml",
         ".pakku/overrides/mods/x.jar",
         "icon.png",

@@ -4,7 +4,7 @@ Use this when you want to change a pack (add a mod, tweak a recipe, fix a config
 
 ## Set up
 
-Follow [docs/getting-started.md](docs/getting-started.md): clone, `mise install`, `task setup PACK=<id>`, then link a launcher instance to `packs/<id>`.
+Follow [docs/getting-started.md](docs/getting-started.md): clone, `mise install`, `task setup PACK=<id>`, then `task play PACK=<id>` starts the pack in PandoraLauncher, linked to `packs/<id>`.
 
 Each pack is a folder under `packs/` (`task packs:list`). Tasks act on `PACK=<id>`, or on the pack folder you are in.
 

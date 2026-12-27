@@ -7,7 +7,7 @@ KubeJS here runs **JavaScript only** (Rhino), not TypeScript. Each pack has its 
 ## Editor typings
 
 1. Launch the game with ProbeJS installed (it is client-side only and not exported).
-2. In a world run `/probejs dump`. Typings are written to `packs/<id>/.probe/` (gitignored) when the instance is [linked to the pack folder](../getting-started.md#3-link-a-prism-instance).
+2. In a world run `/probejs dump`. Typings are written to `packs/<id>/.probe/` (gitignored) when the instance is [linked to the pack folder](../getting-started.md#3-play-from-the-repository).
 3. Open `packs/<id>` in VS Code. Put `// @ts-check` at the top of a script for type hints.
 4. Optional: `task check:types PACK=<id>` type-checks scripts against the typings (needs `.probe/`).
 

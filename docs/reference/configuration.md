@@ -39,17 +39,22 @@ All four keys must be present. `task packs:new` writes them empty.
 
 ## Override folders
 
-| Path                                    | Goes to                                             |
-| --------------------------------------- | --------------------------------------------------- |
-| `config/`, `defaultconfigs/`, `kubejs/` | everyone (listed in `overrides`)                    |
-| `.pakku/overrides/`                     | everyone                                            |
-| `.pakku/client-overrides/`              | client only                                         |
-| `.pakku/server-overrides/`              | server only                                         |
-| `.pakku/prism-overrides/`               | not exported; template for the Prism instance files |
+| Path                                    | Goes to                          |
+| --------------------------------------- | -------------------------------- |
+| `config/`, `defaultconfigs/`, `kubejs/` | everyone (listed in `overrides`) |
+| `.pakku/overrides/`                     | everyone                         |
+| `.pakku/client-overrides/`              | client only                      |
+| `.pakku/server-overrides/`              | server only                      |
 
 Do not place the same path in two of these (Pakku issue #120).
 
 Pakku issue #141: `!` exclusions in `client_overrides`/`server_overrides` do not apply to paths already included by `overrides`. If you need side-specific KubeJS folders, list each side's folders fully in its own override list instead of excluding.
+
+## Default options
+
+`config/defaultoptions/` ships first-launch game options and key bindings through the Default Options mod; see the [guide](../guides/default-options.md).
+
+Every pack must set the base options and keep KubeJS's web server off (`kubejs/config/web_server.json`).
 
 ## Crash Assistant
 

@@ -31,6 +31,7 @@ body:
           label: Launcher
           options:
               - Modrinth App
+              - PandoraLauncher
               - Prism Launcher
               - Other
       validations:

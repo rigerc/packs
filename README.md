@@ -16,6 +16,7 @@ BastionPack is derived from [PanPack](https://github.com/ThePansmith/PanPack) by
 - **`task doctor`**: checks your tools, mod sides against Modrinth and override paths.
 - **Server smoke test** in CI: a real `itzg/minecraft-server` boots each changed pack before anything is published.
 - **Weekly mod-update PR** per pack with a readable diff and the smoke-test result.
+- **Play from the repository**: `task play` links a PandoraLauncher instance to the pack folder, so configs the game writes show up in Git.
 - **Local server** with Docker and playit.gg: `task server:up`.
 - **Batteries included**: Sodium, ModernFix, FerriteCore, ImmediatelyFast, EntityCulling, Lithium, KubeJS, JEI, Jade and more.
 
@@ -31,7 +32,7 @@ task setup PACK=my-pack
 task build PACK=my-pack
 ```
 
-Import `packs/my-pack/build/modrinth/*.mrpack` in your launcher to play it. Then, in your GitHub repository, tick Settings, Actions, General, **Allow GitHub Actions to create and approve pull requests** so the weekly mod-update PR works. Add a mod with `task mods:add PACK=my-pack -- <slug>`.
+With [PandoraLauncher](https://github.com/Moulberry/PandoraLauncher) installed, `task play PACK=my-pack` starts the game from the pack folder; or import `packs/my-pack/build/modrinth/*.mrpack` in your launcher. Then, in your GitHub repository, tick Settings, Actions, General, **Allow GitHub Actions to create and approve pull requests** so the weekly mod-update PR works. Add a mod with `task mods:add PACK=my-pack -- <slug>`.
 
 `PACK=<id>` picks the pack; you can leave it out inside `packs/<id>/` or when there is only one pack. The ID is permanent. Full walkthrough: [docs/getting-started.md](docs/getting-started.md).
 
@@ -39,7 +40,7 @@ Import `packs/my-pack/build/modrinth/*.mrpack` in your launcher to play it. Then
 
 - [Getting started](docs/getting-started.md), [Concepts](docs/concepts.md), [For players](docs/players.md)
 - [Troubleshooting](docs/troubleshooting.md): every script error links here
-- Guides in [docs/guides/](docs/guides/): [wrong mod side](docs/guides/wrong-mod-side.md), [mod not on Modrinth](docs/guides/mod-not-on-modrinth.md), [local server](docs/guides/local-server-docker.md), [first Modrinth release](docs/guides/first-modrinth-release.md), [KubeJS](docs/guides/kubejs-recipes-and-optional-compat.md), [performance](docs/guides/performance-low-end.md), [switching to EMI](docs/guides/switching-to-emi.md)
+- Guides in [docs/guides/](docs/guides/): [wrong mod side](docs/guides/wrong-mod-side.md), [mod not on Modrinth](docs/guides/mod-not-on-modrinth.md), [local server](docs/guides/local-server-docker.md), [first Modrinth release](docs/guides/first-modrinth-release.md), [KubeJS](docs/guides/kubejs-recipes-and-optional-compat.md), [performance](docs/guides/performance-low-end.md), [default options](docs/guides/default-options.md), [switching to EMI](docs/guides/switching-to-emi.md)
 - Reference: [tasks](docs/reference/tasks.md), [workflows](docs/reference/workflows.md), [configuration](docs/reference/configuration.md), [Pakku](docs/reference/pakku.md)
 - AI agents: [AGENTS.md](AGENTS.md). Contributors: [CONTRIBUTING.md](CONTRIBUTING.md)
 

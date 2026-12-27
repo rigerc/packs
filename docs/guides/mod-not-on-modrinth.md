@@ -48,4 +48,4 @@ For permissively licensed mods (such as MIT): download the jar for Minecraft 1.2
 
 ## Verify it worked
 
-Unzip the built `.mrpack`. With path A the jar is listed in `modrinth.index.json` with a `github.com` download URL; with B or C it is under `overrides/mods/`. Then `task server:smoke PACK=<id>` passes and the mod loads in the launcher.
+Unzip the built `.mrpack`. With path A the jar is listed in `modrinth.index.json` with a `github.com` download URL; with B or C it is under `overrides/mods/`. Then `task server:smoke PACK=<id>` passes and the mod loads in the game (`task play PACK=<id>`).
