@@ -75,6 +75,7 @@ Every pack must set the base options and keep KubeJS's web server off (`kubejs/c
 | `server/<id>.env`            | Optional, gitignored: settings for one pack, read after `server/.env`.                                                                                      |
 | `.env`                       | Local credentials (gitignored): `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`, `CURSEFORGE_API_KEY`, `MODDEX_TOKEN` (optional).                                      |
 | `.mcp.json`                  | The `moddex` MCP server for AI agents (`scripts/moddex_mcp.py`, run with `uv`). It does not read `.env`: export `MODDEX_TOKEN` in the shell to use a token. |
+| `t3.json`                    | For [T3 Code](https://t3.codes): runs `task setup` in new worktrees, once you import it under Settings > Projects > Actions.                                |
 
 ## Verify it worked
 
