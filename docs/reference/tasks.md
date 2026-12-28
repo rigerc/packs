@@ -27,15 +27,16 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 
 ## Mods
 
-| Task                         | Does                                                     |
-| ---------------------------- | -------------------------------------------------------- |
-| `task mods:find -- <query>`  | pack: search Modrinth for mods compatible with the pack. |
-| `task mods:add -- <slug...>` | pack: add mods through Pakku and print the lock diff.    |
-| `task mods:rm -- <slug...>`  | pack: remove mods and print the lock diff.               |
-| `task mods:update`           | pack: update all mods, or only `-- <slug...>`.           |
-| `task mods:link`             | pack: link mods to the platform they lack.               |
+| Task                         | Does                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `task mods:find -- <query>`  | pack: search Modrinth for mods compatible with the pack.                                                                             |
+| `task mods:info -- <slug>`   | pack: show what [ModDex](../guides/choosing-a-mod.md) knows about one mod: ratings, files, conflicts, similar mods. Changes nothing. |
+| `task mods:add -- <slug...>` | pack: add mods through Pakku and print the lock diff.                                                                                |
+| `task mods:rm -- <slug...>`  | pack: remove mods and print the lock diff.                                                                                           |
+| `task mods:update`           | pack: update all mods, or only `-- <slug...>`.                                                                                       |
+| `task mods:link`             | pack: link mods to the platform they lack.                                                                                           |
 
-On a multiplatform pack `mods:add`, `mods:link` and `mods:update` need a [CurseForge API key](../troubleshooting.md#curseforge-key-missing). `mods:add -- -y <slug...>` answers Pakku's questions with yes. `mods:link -- <modrinth-slug>=<curseforge-slug>` pairs slugs that differ.
+On a multiplatform pack `mods:add`, `mods:link` and `mods:update` need a [CurseForge API key](../troubleshooting.md#curseforge-key-missing). `mods:add -- -y <slug...>` answers Pakku's questions with yes. `mods:link -- <modrinth-slug>=<curseforge-slug>` pairs slugs that differ. `mods:add` and `mods:link` suggest such pairs from ModDex, except for mods listed under `bundled` in `pack.json`; without ModDex they just skip that.
 
 `mods:add`, `mods:rm` and `mods:update` fetch the jars afterwards, and refuse while the game runs from the [Pandora instance](../troubleshooting.md#pandora-game-running).
 

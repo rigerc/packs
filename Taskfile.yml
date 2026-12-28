@@ -98,6 +98,15 @@ tasks:
         cmds:
             - node scripts/mods.ts find {{.CLI_ARGS}}
 
+    mods:info:
+        desc: "Show a mod's ratings, platform pages, files, conflicts and similar mods (ModDex): task mods:info -- <slug or link>"
+        dotenv: [".env"]
+        env:
+            TASK_PACK: "{{.PACK}}"
+            PACK_CWD: "{{.USER_WORKING_DIR}}"
+        cmds:
+            - node scripts/mods.ts info {{.CLI_ARGS}}
+
     mods:add:
         desc: "Add mods (Pakku) and show the lock diff: task mods:add -- <slug...>"
         dotenv: [".env"]

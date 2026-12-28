@@ -152,13 +152,43 @@ Each entry is symptom, cause, fix.
 
 - Symptom: a `mods:` task prints a usage error.
 - Cause: missing `--` before the arguments, or no slug given.
-- Fix: `task mods:add -- sodium`. Use `task mods:find -- <query>` to look up slugs.
+- Fix: `task mods:add -- sodium`. `mods:info` takes one mod at a time. Use `task mods:find -- <query>` to look up slugs.
 
 ### Mods pakku failed
 
 - Symptom: `pakku add … failed`, `pakku diff failed`, or a failure "after changing the lock".
 - Cause: unknown slug, no version for Minecraft 1.21.1 + NeoForge, or a dependency problem.
 - Fix: read the Pakku output above the error and check the slug with `task mods:find`. If the lock changed, review the printed diff; undo with `git checkout pakku-lock.json pakku.json` in the pack folder.
+
+### ModDex mod not found
+
+- Symptom: `ModDex has no mod "…"` from `task mods:info`.
+- Cause: wrong slug, or ModDex does not have the mod. It has no resource packs or shaders.
+- Fix: look up the slug with `task mods:find -- <query>`, or pass the mod's Modrinth or CurseForge link.
+
+### ModDex unreachable
+
+- Symptom: `Can't reach ModDex` (requests time out after 15 s), or the `moddex` MCP server does not start.
+- Cause: network, proxy or outage. The MCP server downloads ModDex's API description when it starts, and also needs `uv`.
+- Fix: check your connection and https://moddex.gg, and run `mise install` for `uv`. No other task needs ModDex: `mods:add` and `mods:link` only leave out their link suggestions.
+
+### ModDex rate limited
+
+- Symptom: `ModDex rate limit hit (HTTP 429)`.
+- Cause: more than 60 requests in a minute. `task mods:info` makes up to seven.
+- Fix: wait as long as the message says. A `MODDEX_TOKEN` raises the limit.
+
+### ModDex auth
+
+- Symptom: `ModDex rejected the request (HTTP 401/403)`.
+- Cause: `MODDEX_TOKEN` is wrong or older than 90 days.
+- Fix: remove it from `.env` (it is optional), or create a new one under Settings > API Tokens on https://moddex.gg.
+
+### ModDex request failed
+
+- Symptom: `ModDex returned HTTP …` or `unreadable response`.
+- Cause: ModDex is having trouble, or its API changed.
+- Fix: retry later. The other `mods:` tasks work without ModDex.
 
 ### CurseForge key missing
 
@@ -175,7 +205,7 @@ Each entry is symptom, cause, fix.
 
 - Symptom: `task doctor` says `<mod>: not linked on curseforge` (or `modrinth`), or `mods:add` lists it under "Found on one platform only".
 - Cause: the slug differs between the platforms, or the mod is not published there.
-- Fix: `task mods:link -- <modrinth-slug>=<curseforge-slug>`. If it is not there at all, see [mod not on a platform](guides/mod-not-on-modrinth.md).
+- Fix: `task mods:link -- <modrinth-slug>=<curseforge-slug>`. `mods:add` and `mods:link` suggest the pair when ModDex lists the same file under another slug; they never link it for you. If it is not there at all, see [mod not on a platform](guides/mod-not-on-modrinth.md).
 
 ### Platform files differ
 
