@@ -6,6 +6,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { unzipSync } from "fflate";
+import { readCheckout } from "./lib/checkout.ts";
 import { downloadVerified } from "./lib/download.ts";
 import { BastionError, main } from "./lib/errors.ts";
 import { run, spawnLines, type LineProcess } from "./lib/exec.ts";
@@ -918,6 +919,12 @@ if (import.meta.main) {
         };
         try {
             await pregen(dir, request, deps, controller.signal);
+            console.log(`Play it: task play PACK=${id} -- --world ${request.name}`);
+            if ((await readCheckout(root)).worktree) {
+                console.log(
+                    "Removing this Git worktree deletes the world; copy it out to keep it.",
+                );
+            }
         } catch (e) {
             if (!(e instanceof Interrupted) && !controller.signal.aborted) throw e;
             console.log("Stopped. Run the same command again to continue.");

@@ -52,7 +52,9 @@ Install [PandoraLauncher](https://github.com/Moulberry/PandoraLauncher), add you
 task play PACK=my-pack
 ```
 
-It fetches the mods, creates or updates the instance `my-pack-dev` and starts it. The instance's `.minecraft` is a link (on Windows a junction) to `packs/my-pack`, so the configs the game writes show up in Git. `task pandora:link PACK=my-pack` does the same without starting the game. Run either again after a Minecraft or NeoForge bump.
+It fetches the mods, creates or updates the instance `my-pack-dev` and starts it. In a Git worktree the instance has [its own name](guides/play-from-a-worktree.md), so several can run side by side. The instance's `.minecraft` is a link (on Windows a junction) to `packs/my-pack`, so the configs the game writes show up in Git. `task pandora:link PACK=my-pack` does the same without starting the game. Run either again after a Minecraft or NeoForge bump.
+
+With a [recent fork build](troubleshooting.md#pandora-too-old) of PandoraLauncher, `task play PACK=my-pack -- --world <folder>` opens a world directly, `-- --server <address>` joins a server, and `task pandora:stop PACK=my-pack` stops the game.
 
 Keep the repository on the same drive as Pandora's data folder: across drives Pandora cannot move `mods/` while the game runs. The Windows junction and macOS are not tested yet. If you do not need the link, import the `.mrpack` from `task build` instead.
 

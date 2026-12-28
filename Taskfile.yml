@@ -75,20 +75,33 @@ tasks:
             - git config core.hooksPath .githooks
 
     pandora:link:
-        desc: "Create or update the Pandora instance <id>-dev, linked to the pack folder"
+        desc: "Create or update this checkout's Pandora instance, linked to the pack folder"
         env:
             TASK_PACK: "{{.PACK}}"
             PACK_CWD: "{{.USER_WORKING_DIR}}"
         cmds:
             - node scripts/pandora.ts link
 
-    play:
-        desc: "Fetch a pack's mods, update its Pandora instance and start it: task play PACK=<id>"
+    pandora:stop:
+        desc: "Stop the game that task play started from this checkout"
         env:
             TASK_PACK: "{{.PACK}}"
             PACK_CWD: "{{.USER_WORKING_DIR}}"
         cmds:
-            - node scripts/pandora.ts play
+            - node scripts/pandora.ts stop
+
+    pandora:prune:
+        desc: "List Pandora instances whose worktree is gone: task pandora:prune [-- --yes to delete them]"
+        cmds:
+            - node scripts/pandora.ts prune {{.CLI_ARGS}}
+
+    play:
+        desc: "Fetch a pack's mods, update its Pandora instance and start it: task play PACK=<id> [-- --world W | --server S] [--account A]"
+        env:
+            TASK_PACK: "{{.PACK}}"
+            PACK_CWD: "{{.USER_WORKING_DIR}}"
+        cmds:
+            - node scripts/pandora.ts play {{.CLI_ARGS}}
 
     mods:find:
         desc: "Search Modrinth for mods compatible with this pack: task mods:find -- <query>"

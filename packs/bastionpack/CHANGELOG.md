@@ -7,6 +7,8 @@ All notable changes to this modpack are documented here. The format follows [Kee
 ### Added
 
 - `task play` and `task pandora:link` run the pack in PandoraLauncher from the repository, linked to the pack folder, with 8 GB of memory and the ZGC garbage collector.
+- Every Git worktree has its own Pandora instance, so several branches can be played side by side. `task pandora:prune` deletes the instances of worktrees that are gone.
+- `task play` takes `--world`, `--server` and `--account`, and `task pandora:stop` stops the game. Both need a fork build of PandoraLauncher that has the `list` command.
 - Guide for shipping default game options, and `task doctor` checks for them.
 - KubeJS's local web server is off; `task build` refuses a file that enables it or holds its token.
 - Default Options: a new install starts with GUI scale 3, 60% master volume, auto-jump off, and without the tutorial, the multiplayer warning and the accessibility screen. Options a player already has are never overwritten.

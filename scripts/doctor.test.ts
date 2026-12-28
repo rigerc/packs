@@ -7,15 +7,16 @@ import {
     checkConfigProjects,
     checkCrashAssistant,
     checkDefaultOptions,
+    checkOrphans,
     checkPandora,
     compareSides,
     findDuplicateOverrides,
     parseCrashAssistantConfig,
     runDoctor,
 } from "./doctor.ts";
+import { linkInstance } from "./lib/instances.ts";
 import type { LockProject, PakkuConfig, PakkuLock } from "./lib/lock.ts";
 import type { ModrinthProject } from "./lib/modrinth.ts";
-import { linkInstance } from "./pandora.ts";
 
 function proj(slug: string, id: string, side?: LockProject["side"]): LockProject {
     return {
@@ -266,7 +267,8 @@ const linked = () => {
     mkdirSync(dir);
     const pack = { id: "t", dir };
     const pandora = join(root, "pandora");
-    const { dir: instance } = linkInstance({ pandora, pack, lock: VERSIONS });
+    const checkout = { worktree: false, others: [] };
+    const { dir: instance } = linkInstance({ pandora, pack, lock: VERSIONS, checkout });
     return { pack, pandora, instance };
 };
 const anchors = (f: { docs?: string }[]) => f.map((x) => x.docs?.split("#")[1]);
@@ -292,14 +294,12 @@ test("an outdated instance and leftover original_mods are reported", () => {
     assert.deepEqual(anchors(f), ["pandora-out-of-sync", "pandora-game-running"]);
 });
 
-test("missing, broken and foreign links are reported", () => {
-    const { pack, pandora, instance } = linked();
-    const link = join(instance, ".minecraft");
-    unlinkSync(link);
-    assert.deepEqual(anchors(checkPandora(pandora, pack, VERSIONS)), ["pandora-out-of-sync"]);
-    symlinkSync(join(root, "gone"), link, "junction");
-    assert.match(checkPandora(pandora, pack, VERSIONS)[0]!.message, /broken link/);
-    unlinkSync(link);
-    mkdirSync(link);
-    assert.deepEqual(anchors(checkPandora(pandora, pack, VERSIONS)), ["pandora-link-conflict"]);
+test("instances of deleted checkouts are reported", () => {
+    const { pandora, instance } = linked();
+    assert.deepEqual(checkOrphans(pandora), []);
+    unlinkSync(join(instance, ".minecraft"));
+    symlinkSync(join(root, "gone", "packs", "t"), join(instance, ".minecraft"), "junction");
+    const f = checkOrphans(pandora);
+    assert.deepEqual(anchors(f), ["pandora-orphaned-instances"]);
+    assert.match(f[0]!.message, /t-dev/);
 });

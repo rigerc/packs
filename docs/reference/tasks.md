@@ -15,15 +15,17 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 
 ## Setup and packs
 
-| Task                     | Does                                                                                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `task setup`             | Install npm dependencies, download the pinned Pakku (checksum verified), enable git hooks, fetch the mods of the selected or only pack. Idempotent. |
-| `task packs:list`        | ID, name, Minecraft and loader version and latest release of every pack.                                                                            |
-| `task packs:new -- <id>` | Create a pack from another. Flags: `--from <id>` (default `bastionpack`), `--name N`, `--author A`, `--creators NICKS`, `--description D`.          |
-| `task doctor`            | pack: diagnose tools, `pakku.jar`, mod sides, duplicate overrides. `ALL=true` checks every pack. Each finding links to the docs.                    |
-| `task hooks:install`     | Enable the repo git hooks (`.githooks`).                                                                                                            |
-| `task pandora:link`      | pack: create or update the Pandora instance `<id>-dev`, linked to the pack folder. A new one gets 8 GB of memory and ZGC. Safe to repeat.           |
-| `task play`              | pack: fetch mods, update the instance and start it. `PANDORA_BIN` and `PANDORA_DIR` override the [defaults](../troubleshooting.md#pandora).         |
+| Task                     | Does                                                                                                                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `task setup`             | Install npm dependencies, download the pinned Pakku (checksum verified), enable git hooks, fetch the mods of the selected or only pack. Idempotent.                                                                         |
+| `task packs:list`        | ID, name, Minecraft and loader version and latest release of every pack.                                                                                                                                                    |
+| `task packs:new -- <id>` | Create a pack from another. Flags: `--from <id>` (default `bastionpack`), `--name N`, `--author A`, `--creators NICKS`, `--description D`.                                                                                  |
+| `task doctor`            | pack: diagnose tools, `pakku.jar`, mod sides, duplicate overrides. `ALL=true` checks every pack. Each finding links to the docs.                                                                                            |
+| `task hooks:install`     | Enable the repo git hooks (`.githooks`).                                                                                                                                                                                    |
+| `task pandora:link`      | pack: create or update the Pandora instance of this checkout, linked to the pack folder: `<id>-dev`, or `<id>-dev-<branch>` in a [worktree](../guides/play-from-a-worktree.md). Safe to repeat.                             |
+| `task play`              | pack: fetch mods, update the instance and start it. `PANDORA_BIN` and `PANDORA_DIR` override the [defaults](../troubleshooting.md#pandora). Options: `-- --world <folder>` or `--server <address>`, and `--account <name>`. |
+| `task pandora:stop`      | pack: stop the game of this checkout and wait until its mods are back. Save in the game first if the world matters.                                                                                                         |
+| `task pandora:prune`     | List Pandora instances whose checkout is gone; `-- --yes` deletes them.                                                                                                                                                     |
 
 ## Mods
 
@@ -38,7 +40,7 @@ The other examples in the docs include `PACK=<id>`; leave it out when rule 2 or 
 
 On a multiplatform pack `mods:add`, `mods:link` and `mods:update` need a [CurseForge API key](../troubleshooting.md#curseforge-key-missing). `mods:add -- -y <slug...>` answers Pakku's questions with yes. `mods:link -- <modrinth-slug>=<curseforge-slug>` pairs slugs that differ. `mods:add` and `mods:link` suggest such pairs from ModDex, except for mods listed under `bundled` in `pack.json`; without ModDex they just skip that.
 
-`mods:add`, `mods:rm` and `mods:update` fetch the jars afterwards, and refuse while the game runs from the [Pandora instance](../troubleshooting.md#pandora-game-running).
+`mods:add`, `mods:rm` and `mods:update` fetch the jars afterwards, and refuse while the game runs from this checkout's [Pandora instance](../troubleshooting.md#pandora-game-running).
 
 ## Quality
 

@@ -1,5 +1,14 @@
 import { spawn } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import {
+    closeSync,
+    existsSync,
+    mkdtempSync,
+    openSync,
+    readFileSync,
+    rmSync,
+    statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, extname, isAbsolute, join } from "node:path";
 import { BastionError } from "./errors.ts";
 
@@ -95,27 +104,38 @@ export function run(cmd: string, args: string[], opts: RunOptions = {}): Promise
     });
 }
 
-export type DetachedResult = { pid: number; running: boolean; code: number };
+export type DetachedResult = {
+    pid: number;
+    running: boolean;
+    code: number;
+    /** What it wrote to stderr, if it exited early. */
+    stderr: string;
+};
 
 /**
  * Starts a program that outlives this script. It waits `settleMs` for an early exit, so that a
- * program that fails at once is not reported as started. Its output is discarded.
+ * program that fails at once is not reported as started. Its stdout is discarded.
  */
 export function startDetached(
     cmd: string,
     args: string[],
     opts: { cwd?: string; env?: NodeJS.ProcessEnv; settleMs: number },
 ): Promise<DetachedResult> {
-    return new Promise((resolve, reject) => {
+    // Not a pipe: it would break when this script ends, and take a program that logs to it down.
+    const dir = mkdtempSync(join(tmpdir(), "bastion-start-"));
+    const log = join(dir, "stderr.txt");
+    const fd = openSync(log, "w");
+    return new Promise<DetachedResult>((resolve, reject) => {
         const child = spawn(cmd, args, {
             cwd: opts.cwd,
             env: { ...process.env, ...opts.env },
-            stdio: "ignore",
+            stdio: ["ignore", "ignore", fd],
             detached: true,
         });
         const timer = setTimeout(() => {
+            child.removeAllListeners("exit");
             child.unref();
-            resolve({ pid: child.pid!, running: true, code: 0 });
+            resolve({ pid: child.pid!, running: true, code: 0, stderr: "" });
         }, opts.settleMs);
         child.on("error", (err: NodeJS.ErrnoException) => {
             clearTimeout(timer);
@@ -123,8 +143,16 @@ export function startDetached(
         });
         child.on("exit", (code) => {
             clearTimeout(timer);
-            resolve({ pid: child.pid!, running: false, code: code ?? 1 });
+            const stderr = readFileSync(log, "utf8");
+            resolve({ pid: child.pid!, running: false, code: code ?? 1, stderr });
         });
+    }).finally(() => {
+        closeSync(fd);
+        try {
+            rmSync(dir, { recursive: true, force: true });
+        } catch {
+            // Windows keeps a file that the running program still has open.
+        }
     });
 }
 

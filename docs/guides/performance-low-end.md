@@ -10,7 +10,7 @@ The template only ships stable optimizations that do not change gameplay, follow
 
 ## Memory (Java heap)
 
-- PandoraLauncher: instance settings, memory. Use 8 GB with ZGC (below), or 6 GB with G1, and add more as you add content mods. Leave at least 4 GB for the rest of the PC. `task pandora:link` gives a new dev instance 8 GB and ZGC; change it in Pandora and it stays changed.
+- PandoraLauncher: instance settings, memory. Use 8 GB with ZGC (below), or 6 GB with G1, and add more as you add content mods. Leave at least 4 GB for the rest of the PC. `task pandora:link` gives the first dev instance 8 GB and ZGC; change it in Pandora and it stays changed.
 - Dedicated server: `MEMORY` in `server/.env`, or `server/<id>.env` for one pack (default `4G`).
 - Modrinth App: Settings, Resource management.
 - Garbage collector: on a PC with 16 GB of RAM or more, set the Java arguments `-XX:+UseZGC -XX:+ZGenerational` (Java 21). Distant Horizons recommends it and warns in chat about the default G1, which can stutter. ZGC costs more RAM and CPU, so keep G1 on weaker PCs. A pack file cannot set memory or Java arguments: each player does it in their launcher.
