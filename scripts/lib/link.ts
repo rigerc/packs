@@ -16,6 +16,8 @@ export type LinkDeps = {
     /** Runs Pakku with stdin closed, so a prompt fails instead of hanging. */
     pakku: (args: string[]) => Promise<RunResult>;
     log: (line: string) => void;
+    /** More lines for the report of mods on one platform only. */
+    suggest?: (lock: PakkuLock) => Promise<string[]>;
     env?: NodeJS.ProcessEnv;
 };
 
@@ -134,6 +136,7 @@ export async function linkMods(dir: string, args: string[], deps: LinkDeps): Pro
         deps.log(`Note: ${projectLabel(p)} has different files on Modrinth and CurseForge.`);
     }
     for (const line of unlinkedReport(after)) deps.log(line);
+    for (const line of (await deps.suggest?.(after)) ?? []) deps.log(line);
     if (failed.length) {
         throw new BastionError(`Pakku could not link: ${failed.join(", ")}`, {
             hint: "read the Pakku output above",

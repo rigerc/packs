@@ -7,9 +7,14 @@ import { changeMods, parseModsArgs } from "./mods.ts";
 import { BastionError } from "./lib/errors.ts";
 
 test("find/add/rm require arguments", () => {
-    for (const cmd of ["find", "add", "rm"]) {
+    for (const cmd of ["find", "info", "add", "rm"]) {
         assert.throws(() => parseModsArgs([cmd]), BastionError);
     }
+});
+
+test("info takes one mod", () => {
+    assert.deepEqual(parseModsArgs(["info", "jei"]), { cmd: "info", rest: ["jei"] });
+    assert.throws(() => parseModsArgs(["info", "jei", "emi"]), BastionError);
 });
 
 test("update accepts no arguments", () => {
@@ -151,6 +156,25 @@ test("-y goes in front of the subcommand and closes the input", async () => {
         });
         assert.deepEqual(calls[0], ["-y", "add", "x"]);
         assert.equal(noInput[0], true);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("only add asks for link suggestions", async () => {
+    const dir = fixture();
+    const logs: string[] = [];
+    const deps = {
+        pakku: async () => res(0),
+        log: (l: string) => void logs.push(l),
+        suggest: async () => ["suggested"],
+    };
+    try {
+        await changeMods(dir, "update", [], deps);
+        await changeMods(dir, "rm", ["x"], deps);
+        assert.ok(!logs.includes("suggested"));
+        await changeMods(dir, "add", ["x"], deps);
+        assert.ok(logs.includes("suggested"));
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

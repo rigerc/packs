@@ -77,7 +77,11 @@ test("lists what is left, and merges two half entries with one pair", async () =
     const d = deps((args) => {
         if (args[2] === "prj") f.write([{ mr: "dh", cf: "distant-horizons" }, { mr: "lonely" }]);
     });
-    await linkMods(f.dir, ["dh=distant-horizons"], d.deps);
+    await linkMods(f.dir, ["dh=distant-horizons"], {
+        ...d.deps,
+        suggest: async (lock) => [`suggestions for ${lock.projects.length} mods`],
+    });
+    assert.equal(d.logs.at(-1), "suggestions for 2 mods");
     assert.equal(d.calls.filter((c) => c[2] === "prj").length, 1);
     assert.ok(d.logs.includes("  lonely: missing on curseforge"));
     assert.match(readFileSync(join(f.dir, "pakku-lock.json"), "utf8"), /cf-distant-horizons/);

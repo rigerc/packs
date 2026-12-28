@@ -16,6 +16,7 @@ NAMES = {
     "v2LookUpByExplicitKeysOrALink": "lookup_project",
     "v2BatchLookup": "lookup_projects_batch",
     "v2LookUpAFile": "lookup_file",
+    "v2BatchFileLookup": "lookup_files_batch",
     "v2ListAProjectsReviews": "list_project_reviews",
     "v2ListAProjectsFiles": "list_project_files",
     "v2ListAProjectsDependencies": "list_project_dependencies",

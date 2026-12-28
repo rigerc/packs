@@ -2,9 +2,11 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { linkMods, unlinkedReport } from "./lib/link.ts";
-import { readLock } from "./lib/lock.ts";
+import { readLock, type PakkuLock } from "./lib/lock.ts";
+import { createModdexClient, linkSuggestions, modInfo } from "./lib/moddex.ts";
 import { createModrinthClient, defaultUserAgent, formatSearchTable } from "./lib/modrinth.ts";
 import type { RunResult } from "./lib/exec.ts";
+import { readPackMeta } from "./lib/pack-meta.ts";
 import { pakku } from "./lib/pakku.ts";
 import { selectedPack } from "./lib/packs.ts";
 import { requireCurseForgeKey } from "./lib/platforms.ts";
@@ -13,13 +15,16 @@ import { assertGameStopped, pandoraDir } from "./pandora.ts";
 
 const USAGE_DOCS = "docs/troubleshooting.md#mods-usage";
 
-export type ModsCommand = { cmd: "find" | "add" | "rm" | "update" | "link"; rest: string[] };
+const COMMANDS = ["find", "info", "add", "rm", "update", "link"] as const;
+
+export type ModsCommand = { cmd: (typeof COMMANDS)[number]; rest: string[] };
 
 export function parseModsArgs(argv: string[]): ModsCommand {
-    const [cmd, ...rest] = argv;
-    if (cmd !== "find" && cmd !== "add" && cmd !== "rm" && cmd !== "update" && cmd !== "link") {
-        throw new BastionError(`Unknown mods command: ${cmd ?? "(none)"}`, {
-            hint: "use task mods:find|mods:add|mods:rm|mods:update|mods:link",
+    const [name, ...rest] = argv;
+    const cmd = COMMANDS.find((c) => c === name);
+    if (!cmd) {
+        throw new BastionError(`Unknown mods command: ${name ?? "(none)"}`, {
+            hint: "use task mods:find|mods:info|mods:add|mods:rm|mods:update|mods:link",
             docs: USAGE_DOCS,
         });
     }
@@ -29,11 +34,16 @@ export function parseModsArgs(argv: string[]): ModsCommand {
             docs: USAGE_DOCS,
         });
     }
+    if (cmd === "info" && rest.length > 1) {
+        throw new BastionError("mods:info takes one mod at a time", {
+            hint: "e.g. task mods:info -- <slug>",
+            docs: USAGE_DOCS,
+        });
+    }
     return { cmd, rest };
 }
 
-async function find(root: string, dir: string, query: string): Promise<void> {
-    const lock = readLock(dir);
+function packTarget(lock: PakkuLock): { gameVersion: string; loader: string } {
     const gameVersion = lock.mc_versions[0];
     const loader = Object.keys(lock.loaders)[0];
     if (!gameVersion || !loader) {
@@ -42,6 +52,17 @@ async function find(root: string, dir: string, query: string): Promise<void> {
             docs: "docs/troubleshooting.md#pakku-lock-invalid",
         });
     }
+    return { gameVersion, loader };
+}
+
+async function info(dir: string, query: string): Promise<void> {
+    const lock = readLock(dir);
+    const client = createModdexClient({ token: process.env.MODDEX_TOKEN });
+    for (const line of await modInfo(client, lock, packTarget(lock), query)) console.log(line);
+}
+
+async function find(root: string, dir: string, query: string): Promise<void> {
+    const { gameVersion, loader } = packTarget(readLock(dir));
     const client = createModrinthClient({
         userAgent: await defaultUserAgent(root),
         token: process.env.MODRINTH_TOKEN,
@@ -54,9 +75,21 @@ async function find(root: string, dir: string, query: string): Promise<void> {
     );
 }
 
+/** Pairs for `mods:link`. Never fails: the change itself is done by then. */
+async function suggestLinks(dir: string, lock: PakkuLock): Promise<string[]> {
+    try {
+        const client = createModdexClient({ token: process.env.MODDEX_TOKEN, timeoutMs: 5000 });
+        return await linkSuggestions(client, lock, readPackMeta(dir).bundled);
+    } catch {
+        return [];
+    }
+}
+
 export type ChangeDeps = {
     pakku: (args: string[], opts?: { inherit?: boolean; noInput?: boolean }) => Promise<RunResult>;
     log: (line: string) => void;
+    /** More lines for `add`'s report of mods on one platform only. */
+    suggest?: (lock: PakkuLock) => Promise<string[]>;
     env?: NodeJS.ProcessEnv;
 };
 
@@ -67,6 +100,7 @@ export async function changeMods(
     deps: ChangeDeps = {
         pakku: (args, opts) => pakku(args, { ...opts, cwd: dir }),
         log: console.log,
+        suggest: (lock) => suggestLinks(dir, lock),
     },
 ): Promise<void> {
     const { target } = readLock(dir); // also validates the lock exists and is well-formed
@@ -99,6 +133,9 @@ export async function changeMods(
         }
         deps.log(d.stdout.trim() || "No changes to the lock.");
         if (cmd !== "rm") for (const line of unlinkedReport(readLock(dir))) deps.log(line);
+        if (cmd === "add") {
+            for (const line of (await deps.suggest?.(readLock(dir))) ?? []) deps.log(line);
+        }
         if (r.code !== 0) {
             throw new BastionError(
                 `pakku ${args.join(" ")} failed (exit ${r.code}) after changing the lock`,
@@ -127,12 +164,14 @@ if (import.meta.main) {
         const root = repoRoot();
         const { id, dir } = selectedPack(root);
         if (cmd === "find") await find(root, dir, rest.join(" "));
+        else if (cmd === "info") await info(dir, rest[0]!);
         else {
             assertGameStopped(pandoraDir(), id);
             if (cmd === "link") {
                 await linkMods(dir, rest, {
                     pakku: (args) => pakku(args, { cwd: dir }),
                     log: console.log,
+                    suggest: (lock) => suggestLinks(dir, lock),
                 });
             } else await changeMods(dir, cmd, rest);
         }
