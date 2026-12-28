@@ -1,0 +1,10 @@
+{
+    "mcpServers": {
+        "moddex": {
+            "type": "stdio",
+            "command": "uv",
+            "args": ["run", "scripts/moddex_mcp.py"],
+            "env": {}
+        }
+    }
+}
