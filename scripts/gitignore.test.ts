@@ -28,6 +28,9 @@ test("generated, personal and secret files are ignored in every pack", () => {
     for (const path of [
         "options.txt",
         "mods/x.jar",
+        "resourcepacks/x.zip",
+        "shaderpacks/x.zip",
+        "datapacks/x.zip",
         "saves/world/level.dat",
         "build/modrinth/x.mrpack",
         "config/sodium-options.json",

@@ -1,0 +1,48 @@
+{
+    "modrinthProjectId": "",
+    "curseforgeProjectId": "",
+    "publishServerPack": false,
+    "bundled": {
+        "curseforge": {
+            "create-sequenced-pager": "MIT; Modrinth-only, so the CurseForge export bundles the jar (LunarShore NOTES.md)",
+            "linear-bearing": "All Rights Reserved; Modrinth-only, verify modpack redistribution permission before publishing",
+            "create-dreams-and-desires": "MIT & All Rights Reserved; CurseForge download blocked, verify permission before publishing",
+            "ragdoll-push-mod": "GPL-3.0; CurseForge download blocked",
+            "noisium": "LGPL-3.0; CurseForge page unavailable when the source was built",
+            "warp-book": "GPL-3.0; Modrinth-only, source NOTES.md says bundling is allowed",
+            "advanced-weather": "MIT; CurseForge download blocked",
+            "sable-ragdoll-corpse": "Jar metadata says All Rights Reserved, do not redistribute; verify licence before publishing",
+            "wavey-capes": "tr7zw Protective License; CurseForge download blocked",
+            "ati-structures-vanilla-edition": "All Rights Reserved; CurseForge download blocked, verify permission before publishing",
+            "linear-bearings-fix": "All Rights Reserved; Modrinth-only, verify modpack redistribution permission before publishing",
+            "no-chat-reports": "WTFPL; CurseForge page unavailable when the source was built",
+            "create-frogport-reworked": "MIT; CurseForge download blocked",
+            "aeroengine": "All Rights Reserved; CurseForge page unavailable when the source was built, verify permission before publishing",
+            "create_oxidized": "MIT; CurseForge download blocked",
+            "clientsidecrafting": "MIT; Modrinth-only",
+            "ore-distribution-scanner": "Alkeari licence; CurseForge download blocked, source NOTES.md says jar in an archive is not clearly allowed, resolve before publishing",
+            "emi-for-create-stock": "MIT; Modrinth-only, so the CurseForge export bundles the jar (LunarShore NOTES.md)",
+            "3dskinlayers": "tr7zw Protective License; CurseForge download blocked",
+            "bettermodmenu": "All Rights Reserved; Modrinth-only, verify modpack redistribution permission before publishing",
+            "create-avionics": "MIT; Modrinth-only (CurseForge copy was older)",
+            "vein_miner": "GPL-3.0; Modrinth-only data pack, so the CurseForge export bundles the zip (LunarShore NOTES.md)",
+            "spbr": "GPL-3.0-or-later; Modrinth-only resource pack, so the CurseForge export bundles the zip"
+        },
+        "modrinth": {
+            "create-stuff-additions-curios-jetpacks": "MIT; CurseForge-only, so the Modrinth export bundles the jar",
+            "create-aeronautics-physicsknife": "MIT; CurseForge-only, so the Modrinth export bundles the jar",
+            "recipe-essentials-forge-fabric": "All Rights Reserved; CurseForge-only, verify modpack redistribution permission before publishing",
+            "structure-essentials-forge-fabric": "All Rights Reserved; CurseForge-only, verify modpack redistribution permission before publishing",
+            "easy-name-tags-rename-nametags": "All Rights Reserved; CurseForge-only, verify modpack redistribution permission before publishing",
+            "cupboard": "All Rights Reserved; CurseForge-only dependency of Recipe Essentials and Structure Essentials, verify permission before publishing",
+            "cc-create-material-checklist-peripheral": "MIT; CurseForge-only, so the Modrinth export bundles the jar",
+            "let-it-walk": "All Rights Reserved; CurseForge-only, verify modpack redistribution permission before publishing",
+            "create-rancher": "MIT; CurseForge-only, so the Modrinth export bundles the jar",
+            "sovereign-villages": "All Rights Reserved; CurseForge-only, verify modpack redistribution permission before publishing",
+            "cyberpunk2077-mod": "All Rights Reserved (Create: Chromeware); CurseForge-only, verify modpack redistribution permission before publishing",
+            "axonos-keybinds": "All Rights Reserved; CurseForge-only and client-only, source NOTES.md says its page allows use in any modpack",
+            "axonos-core": "All Rights Reserved; CurseForge-only and client-only, source NOTES.md says its page allows use in any modpack",
+            "icys-lib": "BML-1.0, which allows modpacks with attribution; CurseForge-only library that Icy's Better Horses needs from 2.5.0"
+        }
+    }
+}
