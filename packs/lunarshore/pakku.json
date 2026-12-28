@@ -8,6 +8,9 @@
         "!kubejs/probe/**"
     ],
     "projects": {
+        "sound": {
+            "side": "CLIENT"
+        },
         "create-aeronautics-explosion-physics-simulated": {
             "export": false
         },
