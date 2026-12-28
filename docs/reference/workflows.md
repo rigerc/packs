@@ -6,14 +6,18 @@ Use this when you need to know what each GitHub Actions workflow runs and which 
 
 Runs on pushes to `main`, on pull requests and on manual dispatch.
 
-| Job         | Does                                                                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `check`     | `task check`, `task test`, then in a copy: `task packs:new` from `bastionpack`, followed by check, test and build of the new pack.                                                   |
-| `changes`   | Lists the packs to build.                                                                                                                                                            |
-| `pack`      | Once per listed pack: `task build`, upload `mrpack-<id>`, server smoke test (real `itzg/minecraft-server` boot) and a job summary with the mod diff. Skipped when the list is empty. |
-| `CI result` | Fails when any job above failed or was cancelled. Require this one in branch protection.                                                                                             |
+| Job         | Does                                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `check`     | `task check` and `task test`.                                                                                                 |
+| `changes`   | Lists the packs to build.                                                                                                     |
+| `pack`      | Once per listed pack: `task build`, upload `mrpack-<id>` and a job summary with the mod diff. Skipped when the list is empty. |
+| `CI result` | Fails when any job above failed or was cancelled. Require this one in branch protection.                                      |
 
 A pack is listed when files under `packs/<id>/` changed (compared with the pull request's base, or the previous head of `main`). A change to `scripts/`, `.github/`, `Taskfile.yml`, `mise.toml`, `package.json` or `pnpm-lock.yaml` lists every pack, and so does a manual run. CI only verifies and never pushes commits.
+
+Pushes and pull requests do not boot a server: run `task server:smoke PACK=<id>` locally before you push a mod change. A manual run (Actions, CI, **Run workflow**) does the slow tests too, for every pack: the server smoke test (real `itzg/minecraft-server` boot), and in `check` a new pack made with `task packs:new` that must pass check, test and build.
+
+The Pakku download cache is saved on `main` only; every other run just reads it.
 
 ## release.yml
 
@@ -44,7 +48,6 @@ Set in the repo under Settings, Secrets and variables, Actions.
 | `MODRINTH_TOKEN`     | secret           | Modrinth upload. Missing: skipped with a notice.                          |
 | `CURSEFORGE_TOKEN`   | secret           | CurseForge upload. Missing: skipped with a notice.                        |
 | `CURSEFORGE_API_KEY` | secret           | Updating mods on CurseForge and the CurseForge smoke test. CI needs none. |
-| `DISCORD_WEBHOOK`    | secret, optional | Release announcement. Missing: skipped.                                   |
 | `BOT_TOKEN`          | secret, optional | Lets the update PRs trigger CI.                                           |
 | `BUILD_SERVERPACK`   | variable         | `true` also builds the server zip, for every pack.                        |
 

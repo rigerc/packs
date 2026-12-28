@@ -39,7 +39,7 @@ Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pa
 3. Before claiming a change is done, run `task check`, `task test` and `task build PACK=<id>` for each changed pack, and read the output. `task fix` applies formatting (oxfmt formats Markdown too).
 4. After adding or changing a mod, run `task doctor PACK=<id>` and fix any side mismatch in the pack's `pakku.json` (`docs/guides/wrong-mod-side.md`).
 5. Errors are `BastionError` with a message, a `hint` and a `docs` link to `docs/troubleshooting.md#<anchor>`. When you add an error, add a heading to `troubleshooting.md` whose text slugs to that anchor. `task check` fails otherwise.
-6. Never write secrets (Modrinth, CurseForge, playit, Discord tokens) into files or commands. They come from `.env`, `server/*.env` or GitHub secrets.
+6. Never write secrets (Modrinth, CurseForge, playit tokens) into files or commands. They come from `.env`, `server/*.env` or GitHub secrets.
 7. KubeJS is JavaScript (Rhino), not TypeScript. Guard optional mods with `Platform.isLoaded('modid')`.
 8. Docs are English, short, task-oriented. Each guide starts with "Use this when" and ends with "Verify it worked". Mention only `task` names that exist.
 9. Do not hand-edit `CHANGELOG.md` sections for released versions. Add entries under `## [Unreleased]` in the pack's changelog; `task release PACK=<id> -- x.y.z` promotes them and tags `<id>/x.y.z`.

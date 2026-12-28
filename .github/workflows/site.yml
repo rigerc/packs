@@ -34,12 +34,12 @@ jobs:
         outputs:
             enabled: ${{ steps.pages.outputs.enabled }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   # The pages show each pack's latest release, which comes from the tags.
                   fetch-depth: 0
 
-            - uses: jdx/mise-action@v5.6.2
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
             - run: pnpm install --frozen-lockfile
 
@@ -60,7 +60,7 @@ jobs:
                       exit 1
                   fi
 
-            - uses: actions/upload-pages-artifact@v5.0.1
+            - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
               if: steps.pages.outputs.enabled == 'true'
               with:
                   path: site
@@ -78,4 +78,4 @@ jobs:
             url: ${{ steps.deployment.outputs.page_url }}
         steps:
             - id: deployment
-              uses: actions/deploy-pages@v5.0.1
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
