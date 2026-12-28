@@ -1,0 +1,3 @@
+["Mounts of Mayhem"]
+	#allow Zombie Horses to spawn naturally
+	has_zombie_horses = false
