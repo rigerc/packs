@@ -8,13 +8,13 @@ BastionPack is derived from [PanPack](https://github.com/ThePansmith/PanPack) by
 
 ## Features
 
-- **Modrinth first**: `task build` produces a checked `.mrpack`, CurseForge zip and optional server pack; `task release PACK=<id> -- x.y.z` tags and CI publishes (GitHub Release, Modrinth, CurseForge, optional Discord). A platform is published only once configured.
+- **Modrinth first**: `task build` produces a checked `.mrpack`, CurseForge zip and optional server pack; `task release PACK=<id> -- x.y.z` tags and CI publishes (GitHub Release, Modrinth, CurseForge). A platform is published only once configured.
 - **Several packs**: each pack is complete, has its own version, changelog and server world, and `task packs:new` creates one from another.
 - **One source of truth**: for each pack, the client and the server are built from the same `pakku-lock.json`, so their mod lists cannot diverge.
 - **One command per action**: `task --list` shows everything: setup, new pack, add a mod, check, build, run a server, release.
 - **Pinned and verified tools**: Pakku is pinned with a SHA-256; Java, Node and Task come from `mise`.
 - **`task doctor`**: checks your tools, mod sides against Modrinth and override paths.
-- **Server smoke test** in CI: a real `itzg/minecraft-server` boots each changed pack before anything is published.
+- **Server smoke test**: a real `itzg/minecraft-server` boots the pack before anything is published; run it any time with `task server:smoke`.
 - **Weekly mod-update PR** per pack with a readable diff and the smoke-test result.
 - **Play from the repository**: `task play` links a PandoraLauncher instance to the pack folder, so configs the game writes show up in Git.
 - **Pack pages**: `task site:build` makes a website of what is in each pack, and CI publishes it on GitHub Pages once you turn that on.

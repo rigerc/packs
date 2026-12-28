@@ -75,7 +75,7 @@ To play with terrain already generated, see [pregenerate a world](guides/pregene
 Once, in the repository settings:
 
 - Settings, Actions, General, Workflow permissions: tick **Allow GitHub Actions to create and approve pull requests**. Without it the weekly "Mod updates" workflow cannot open its PRs ([fix](troubleshooting.md#actions-cannot-create-pull-requests)).
-- Optional secrets for Modrinth, Discord and CurseForge publishing, and project IDs in each pack's `pack.json`: see [workflows](reference/workflows.md).
+- Optional secrets for Modrinth and CurseForge publishing, and project IDs in each pack's `pack.json`: see [workflows](reference/workflows.md).
 
 ## 6. Check, build, release
 

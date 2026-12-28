@@ -12,9 +12,12 @@ import { findMrpack, notice } from "./publish-modrinth.ts";
 const DOCS = "docs/troubleshooting.md";
 export const SERVER_IMAGE = "itzg/minecraft-server:java21";
 const DEFAULT_TIMEOUT_MS = 15 * 60_000;
+const DEFAULT_MEMORY = "3G";
 const POLL_MS = 3_000;
 
 const READY = /Done \([\d.,]+s\)! For help, type "help"/;
+/** First line of the game itself: the image has installed the loader and the mods. */
+const LAUNCH = /ModLauncher running/;
 const CRASH_REPORT = /(\S*crash-reports[\\/]\S+\.txt)/;
 const TRANSIENT = /java\.net\.(ConnectException|SocketTimeoutException|UnknownHostException)/;
 
@@ -135,6 +138,11 @@ export async function attempt(
 ): Promise<Outcome> {
     const name = `bastionpack-smoke-${Date.now().toString(36)}`;
     const dispose = removeOnSignal(name, exit);
+    let mark = Date.now();
+    const phase = (label: string) => {
+        console.log(`  ${label}: ${Math.round((Date.now() - mark) / 1000)}s`);
+        mark = Date.now();
+    };
     try {
         const start = await dock([
             "run",
@@ -144,7 +152,7 @@ export async function attempt(
             "-e",
             "EULA=TRUE",
             "-e",
-            "MEMORY=3G",
+            `MEMORY=${process.env["SMOKE_MEMORY"]?.trim() || DEFAULT_MEMORY}`,
             ...modpackArgs(o.mrpack, o.curseforge),
             o.image,
         ]);
@@ -154,11 +162,20 @@ export async function attempt(
                 docs: `${DOCS}#docker-missing`,
             });
         }
+        phase("image pull and container start");
         let log = "";
+        let launched = false;
         for (;;) {
             const l = await dock(["logs", name]);
             log = l.stdout + l.stderr;
-            if (log.split(/\r?\n/).some(isReadyLine)) return { ok: true };
+            if (!launched && LAUNCH.test(log)) {
+                launched = true;
+                phase("loader and mod install");
+            }
+            if (log.split(/\r?\n/).some(isReadyLine)) {
+                phase("server boot");
+                return { ok: true };
+            }
             const st = await dock(["inspect", "-f", "{{.State.Running}}", name]);
             if (st.stdout.trim() !== "true") return { ok: false, log, reason: "the server exited" };
             if (Date.now() > o.deadline) return { ok: false, log, reason: "timed out" };

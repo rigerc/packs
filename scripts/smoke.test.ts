@@ -144,3 +144,27 @@ test("the CurseForge boot is skipped without a key or a CurseForge target", () =
     assert.match(curseForgeSkipReason("modrinth", "k")!, /Modrinth only/);
     assert.equal(curseForgeSkipReason("multiplatform", "k"), undefined);
 });
+
+test("SMOKE_MEMORY sets the server's memory; without it the default stays", async () => {
+    const memory = async (value: string | undefined) => {
+        const before = process.env["SMOKE_MEMORY"];
+        if (value === undefined) delete process.env["SMOKE_MEMORY"];
+        else process.env["SMOKE_MEMORY"] = value;
+        let run: string[] = [];
+        try {
+            await attempt(
+                { mrpack: "x.mrpack", image: "img", deadline: Date.now() + 1000 },
+                async (args) => {
+                    if (args[0] === "run") run = args;
+                    return { ...okRes, stdout: 'Done (1.0s)! For help, type "help"' };
+                },
+            );
+        } finally {
+            if (before === undefined) delete process.env["SMOKE_MEMORY"];
+            else process.env["SMOKE_MEMORY"] = before;
+        }
+        return run.find((a) => a.startsWith("MEMORY="));
+    };
+    assert.equal(await memory("6G"), "MEMORY=6G");
+    assert.equal(await memory(undefined), "MEMORY=3G");
+});

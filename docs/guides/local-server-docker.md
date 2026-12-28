@@ -32,7 +32,7 @@ Other commands:
 
 - `task server:update PACK=<id>`: pull images and force a modpack resync after a new build.
 - `task server:down PACK=<id>`: stop everything. The world stays in the pack's Docker volume `<id>_minecraft-data`.
-- `task server:smoke PACK=<id>`: boot a throwaway server from the built `.mrpack` and wait for the ready line (this is the CI check).
+- `task server:smoke PACK=<id>`: boot a throwaway server from the built `.mrpack` and wait for the ready line (pull requests do not run this, so run it before you push a mod change).
 
 ## World data and backups
 
