@@ -28,6 +28,8 @@ task server:logs PACK=<id>
 
 `task server:up` builds a dev pack and starts both containers. One server runs at a time, because they share port 25565 and the playit tunnel. `task server:up PACK=<id> SERVER_USE_ENV_PACK=true` skips the build and uses `MODRINTH_MODPACK` from the env files instead (a `/modpacks/<file>.mrpack` path, or a published Modrinth slug with `MODRINTH_VERSION`). Friends join through the playit address.
 
+To join from this PC: `task play PACK=<id> -- --server localhost` ([needs a recent fork build](../troubleshooting.md#pandora-too-old) of PandoraLauncher).
+
 Other commands:
 
 - `task server:update PACK=<id>`: pull images and force a modpack resync after a new build.

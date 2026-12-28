@@ -489,37 +489,73 @@ Each entry is symptom, cause, fix.
 
 ## Pandora
 
-The development instance is `<id>-dev` in PandoraLauncher's data folder: `PANDORA_DIR` if set, else `~/.local/share/PandoraLauncher` (`$XDG_DATA_HOME`), `~/Library/Application Support/PandoraLauncher` or `%APPDATA%\PandoraLauncher`. A portable launcher keeps it next to its executable, so set `PANDORA_DIR` to that `PandoraLauncher` folder.
+Each checkout of the repository, main or Git worktree, has its own development instance in PandoraLauncher's data folder: `PANDORA_DIR` if set, else `~/.local/share/PandoraLauncher` (`$XDG_DATA_HOME`), `~/Library/Application Support/PandoraLauncher` or `%APPDATA%\PandoraLauncher`. A portable launcher keeps it next to its executable, so set `PANDORA_DIR` to that `PandoraLauncher` folder. See [play from a worktree](guides/play-from-a-worktree.md) for the names.
 
 ### Pandora not found
 
-- Symptom: `task play` says `Cannot run pandora_launcher`.
+- Symptom: `Cannot run pandora_launcher`.
 - Cause: the launcher is not on `PATH`.
 - Fix: put `pandora_launcher` on `PATH`, or set `PANDORA_BIN` to the full path of the executable.
+
+### Pandora too old
+
+- Symptom: `This PandoraLauncher is too old for ...` or `PandoraLauncher did not answer`.
+- Cause: `--world`, `--server`, `--account` and `task pandora:stop` need a build of [rigerc/PandoraLauncher](https://github.com/rigerc/PandoraLauncher) that has the `list` command. Upstream releases do not have it. A launcher that was already open can also be older than the one on `PATH`.
+- Fix: build that fork's `master`, set `PANDORA_BIN` to it and close the launcher that is open. `task play` without options works with any build.
+
+### Pandora usage
+
+- Symptom: a message about `--world`, `--server`, `--account` or an unexpected argument.
+- Cause: `task play` takes those three options after `--`, with a value, and only one of `--world` and `--server`. `task pandora:prune` takes only `--yes`.
+- Fix: for example `task play PACK=<id> -- --world my-world`. `--world` is the name of the folder in `saves/`, which can differ from the name in the game.
+
+### Pandora world missing
+
+- Symptom: `This checkout has no world "..."`.
+- Cause: `packs/<id>/saves/` has no such folder. Worlds are not in Git, so every worktree has its own.
+- Fix: use a name from the list in the message. If another checkout has the world, close the game there and run the copy command from the message.
 
 ### Pandora start failed
 
 - Symptom: `PandoraLauncher stopped with exit code ...`.
-- Cause: the launcher quit right after it was started, for example without a graphical session.
-- Fix: read `launcher.log` in the data folder, or start the launcher by hand and press Play on `<id>-dev`.
+- Cause: usually given after the exit code, for example an account that does not exist. Without a reason, the launcher quit right after it was started, for example without a graphical session. `didn't reply` means that an older launcher is open; it may have started the game all the same.
+- Fix: read `launcher.log` in the data folder, or start the launcher by hand and press Play on the instance.
 
-### Pandora link conflict
+### Pandora instance not seen
 
-- Symptom: `.minecraft` of `<id>-dev` is a real folder or links elsewhere, or `info_v1.json` is unreadable. `task` never overwrites either.
-- Cause: the instance was made by hand, or the repository was moved.
-- Fix: for a link, delete only the link (`rm <instance>/.minecraft`, without a trailing slash; on Windows `rmdir`). For a real folder, move what you want to keep into `packs/<id>/` and delete the instance in Pandora. Then `task pandora:link PACK=<id>`.
+- Symptom: `PandoraLauncher does not see the instance ...`.
+- Cause: the launcher uses another data folder than the scripts, for example because it is portable or `PANDORA_DIR` is wrong.
+- Fix: set `PANDORA_DIR` to the launcher's `PandoraLauncher` folder and run `task play` again.
+
+### Pandora instance unreadable
+
+- Symptom: `info_v1.json is not a JSON object`.
+- Cause: the instance's settings file is damaged. `task` never overwrites it.
+- Fix: delete the instance in Pandora, then `task pandora:link PACK=<id>`. The pack folder is only linked, so its worlds and configs stay.
 
 ### Pandora out of sync
 
-- Symptom: `task doctor` says the instance differs from `pakku-lock.json` or has no `.minecraft`.
-- Cause: the Minecraft or NeoForge version changed, or the link was removed.
+- Symptom: `task doctor` says the instance differs from `pakku-lock.json`.
+- Cause: the Minecraft or NeoForge version changed.
 - Fix: `task pandora:link PACK=<id>`.
+
+### Pandora orphaned instances
+
+- Symptom: `task doctor` says Pandora has instances of checkouts that are gone.
+- Cause: a worktree was removed; its instance stays behind, linked to nothing.
+- Fix: `task pandora:prune` lists them, `task pandora:prune -- --yes` deletes them.
 
 ### Pandora game running
 
-- Symptom: a task refuses to fetch or change mods because `original_mods` exists.
+- Symptom: a task refuses to fetch or change mods because the game is launching, running or stopping, or because `original_mods` exists.
 - Cause: while the game runs, Pandora moves `mods/` to `<instance>/original_mods` and discards changes to `mods/` afterwards. A killed launcher leaves it behind.
-- Fix: close the game, or open Pandora once if no game is running; it restores the folder.
+- Fix: close the game, or run `task pandora:stop PACK=<id>`. If no game is running, open Pandora once; it restores the folder.
+
+### Pandora stop failed
+
+- Symptom: `task pandora:stop` says the game is still launching, cannot be stopped or has not stopped.
+- Cause: Pandora can only stop a game that has started, and only one it started since it was opened.
+- Fix: wait until the game has started and retry, or close the game yourself.
 
 ## Server
 

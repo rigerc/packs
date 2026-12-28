@@ -4,9 +4,10 @@ import { run } from "./lib/exec.ts";
 import { installDependencies } from "./lib/install.ts";
 import { parseJavaMajor } from "./lib/java.ts";
 import { ensurePakku, pakku } from "./lib/pakku.ts";
+import { pandoraDir } from "./lib/instances.ts";
+import { assertGameStopped } from "./lib/launcher.ts";
 import { selectedPack, type Pack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
-import { assertGameStopped, pandoraDir } from "./pandora.ts";
 
 function requireEnv(name: string): string {
     const v = process.env[name];
@@ -64,7 +65,7 @@ main(async () => {
         console.log("pakku fetch: skipped; run `task setup PACK=<id>` to download a pack's mods");
         return;
     }
-    assertGameStopped(pandoraDir(), pack.id);
+    await assertGameStopped(pandoraDir(), pack);
     const fetched = await pakku(["fetch"], { cwd: pack.dir, inherit: true });
     if (fetched.code !== 0) {
         throw new BastionError(`pakku fetch failed (exit ${fetched.code})`, {

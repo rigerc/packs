@@ -49,10 +49,12 @@ test("startDetached leaves a program that keeps running", async () => {
 });
 
 test("startDetached reports a program that exits at once", async () => {
-    const r = await startDetached(process.execPath, ["-e", "process.exit(3)"], {
-        settleMs: 30_000,
-    });
-    assert.deepEqual([r.running, r.code], [false, 3]);
+    const r = await startDetached(
+        process.execPath,
+        ["-e", 'process.stderr.write("no display");process.exitCode = 3'],
+        { settleMs: 30_000 },
+    );
+    assert.deepEqual([r.running, r.code, r.stderr], [false, 3, "no display"]);
 });
 
 test("startDetached rejects a program that does not exist", async () => {

@@ -2,6 +2,15 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { BastionError, main } from "./lib/errors.ts";
 import { run } from "./lib/exec.ts";
+import {
+    findInstance,
+    instancePath,
+    instanceVersions,
+    modsMoved,
+    orphanedInstances,
+    pandoraDir,
+    readInstanceInfo,
+} from "./lib/instances.ts";
 import { parseJavaMajor } from "./lib/java.ts";
 import {
     readConfig,
@@ -18,14 +27,6 @@ import { listPacks, resolvePack, selectedPack, type Pack } from "./lib/packs.ts"
 import { platformFindings } from "./lib/platforms.ts";
 import { verifySha256 } from "./lib/pakku.ts";
 import { repoRoot } from "./lib/paths.ts";
-import {
-    instanceName,
-    instancePath,
-    instanceVersions,
-    linkState,
-    pandoraDir,
-    readInstanceInfo,
-} from "./pandora.ts";
 
 export type Finding = { level: "ok" | "warn" | "error"; message: string; docs?: string };
 
@@ -292,31 +293,21 @@ async function toolChecks(root: string): Promise<Finding[]> {
 
 /** No instance is fine: CI and many contributors have none. */
 export function checkPandora(pandora: string, pack: Pack, lock: PakkuLock): Finding[] {
-    const instance = instancePath(pandora, pack.id);
-    const name = instanceName(pack.id);
-    if (!existsSync(instance)) return [{ level: "ok", message: `Pandora: no instance ${name}` }];
+    const name = findInstance(pandora, pack.dir);
+    if (name === undefined) {
+        return [{ level: "ok", message: "Pandora: no instance is linked to this checkout" }];
+    }
     const findings: Finding[] = [];
     const warn = (message: string, docs: string) => findings.push({ level: "warn", message, docs });
-    const outOfSync = `${TS}#pandora-out-of-sync`;
-    const state = linkState(instance, pack.dir);
-    if (state === "missing") {
-        warn(`Pandora ${name} has no .minecraft; run \`task pandora:link\``, outOfSync);
-    } else if (state !== "ok") {
-        const what = {
-            folder: "is a real folder",
-            broken: "is a broken link",
-            elsewhere: "links elsewhere",
-        }[state];
-        warn(
-            `Pandora ${name}: .minecraft ${what}, not the pack folder`,
-            `${TS}#pandora-link-conflict`,
-        );
-    }
+    const instance = instancePath(pandora, name);
     const info = readInstanceInfo(instance);
     if (Object.entries(instanceVersions(lock)).some(([k, v]) => info?.[k] !== v)) {
-        warn(`Pandora ${name} differs from pakku-lock.json; run \`task pandora:link\``, outOfSync);
+        warn(
+            `Pandora ${name} differs from pakku-lock.json; run \`task pandora:link\``,
+            `${TS}#pandora-out-of-sync`,
+        );
     }
-    if (existsSync(join(instance, "original_mods"))) {
+    if (modsMoved(instance)) {
         warn(
             `Pandora ${name} has its mods moved to original_mods; close the game, or open Pandora once if no game is running`,
             `${TS}#pandora-game-running`,
@@ -326,6 +317,19 @@ export function checkPandora(pandora: string, pack: Pack, lock: PakkuLock): Find
         findings.push({ level: "ok", message: `Pandora ${name} is linked and up to date` });
     }
     return findings;
+}
+
+/** Instances left behind by deleted worktrees. */
+export function checkOrphans(pandora: string): Finding[] {
+    const names = orphanedInstances(pandora).map((o) => o.name);
+    if (names.length === 0) return [];
+    return [
+        {
+            level: "warn",
+            message: `Pandora has instances of checkouts that are gone: ${names.join(", ")}; see \`task pandora:prune\``,
+            docs: `${TS}#pandora-orphaned-instances`,
+        },
+    ];
 }
 
 async function safe(name: string, fn: () => Finding[] | Promise<Finding[]>): Promise<Finding[]> {
@@ -420,6 +424,7 @@ export async function runDoctor(
     pandora: string = pandoraDir(),
 ): Promise<Finding[]> {
     const findings = await safe("tool", () => toolChecks(root));
+    findings.push(...(await safe("Pandora", () => checkOrphans(pandora))));
     for (const pack of packs) {
         const own = await packChecks(root, pack, pandora);
         findings.push(

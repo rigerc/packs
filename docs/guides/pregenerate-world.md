@@ -28,9 +28,11 @@ During the run Distant Horizons is told to make real chunks, and DHTurbo is swit
 
 ## Play it
 
-The world is in `packs/<id>/saves/my-world`. If your launcher's instance uses the pack folder as its game folder, the world is under Singleplayer as `my-world`: survival, normal difficulty, cheats off. Otherwise copy the folder into the instance's `saves/`. DHTurbo draws the terrain beyond the generated area as usual.
+The world is in `packs/<id>/saves/my-world`. `task play PACK=<id> -- --world my-world` opens it, with a [recent fork build](../troubleshooting.md#pandora-too-old) of PandoraLauncher. If your launcher's instance uses the pack folder as its game folder, the world is under Singleplayer as `my-world`: survival, normal difficulty, cheats off. Otherwise copy the folder into the instance's `saves/`. DHTurbo draws the terrain beyond the generated area as usual.
 
 An existing world is never changed or replaced: choose a new name, or move the old one away yourself.
+
+In a Git worktree the world is deleted together with the worktree; [copy it out](play-from-a-worktree.md#before-you-remove-the-worktree) to keep it.
 
 ## Share it
 

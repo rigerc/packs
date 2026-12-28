@@ -9,9 +9,10 @@ import type { RunResult } from "./lib/exec.ts";
 import { readPackMeta } from "./lib/pack-meta.ts";
 import { pakku } from "./lib/pakku.ts";
 import { selectedPack } from "./lib/packs.ts";
+import { pandoraDir } from "./lib/instances.ts";
+import { assertGameStopped } from "./lib/launcher.ts";
 import { requireCurseForgeKey } from "./lib/platforms.ts";
 import { repoRoot } from "./lib/paths.ts";
-import { assertGameStopped, pandoraDir } from "./pandora.ts";
 
 const USAGE_DOCS = "docs/troubleshooting.md#mods-usage";
 
@@ -162,11 +163,12 @@ if (import.meta.main) {
     main(async () => {
         const { cmd, rest } = parseModsArgs(process.argv.slice(2));
         const root = repoRoot();
-        const { id, dir } = selectedPack(root);
+        const pack = selectedPack(root);
+        const { dir } = pack;
         if (cmd === "find") await find(root, dir, rest.join(" "));
         else if (cmd === "info") await info(dir, rest[0]!);
         else {
-            assertGameStopped(pandoraDir(), id);
+            await assertGameStopped(pandoraDir(), pack);
             if (cmd === "link") {
                 await linkMods(dir, rest, {
                     pakku: (args) => pakku(args, { cwd: dir }),

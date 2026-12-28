@@ -28,9 +28,11 @@ Guide for AI coding agents (and humans) working in this repository. BastionPack 
 
 Run `task --list` for the live list. Details: `docs/reference/tasks.md`.
 
-`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `pandora:link`, `play`, `mods:find`, `mods:info`, `mods:add`, `mods:rm`, `mods:update`, `mods:link`, `world:pregen`, `site:build`, `release`, `publish:modrinth`, `publish:curseforge`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
+`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `pandora:link`, `pandora:stop`, `pandora:prune`, `play`, `mods:find`, `mods:info`, `mods:add`, `mods:rm`, `mods:update`, `mods:link`, `world:pregen`, `site:build`, `release`, `publish:modrinth`, `publish:curseforge`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
 
 Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pack; otherwise they stop. `task doctor ALL=true` checks every pack. Pack IDs are permanent (release tags, world volumes and links use them).
+
+`task play`, `pandora:link` and `pandora:stop` act on the Pandora instance of the checkout you are in; each Git worktree has its own (`docs/guides/play-from-a-worktree.md`). Never remove a worktree without checking `packs/*/saves/`: Git deletes those worlds without a warning.
 
 ## Rules
 
@@ -60,7 +62,7 @@ The `moddex` MCP server (`.mcp.json`) and `task mods:info` read https://moddex.g
 - `README.md`: what it is, 5-minute start, credits.
 - `docs/getting-started.md`, `docs/concepts.md`, `docs/players.md`
 - `docs/troubleshooting.md`: symptom, cause, fix; every script error links here.
-- `docs/guides/`: one task per page (choosing a mod, wrong mod side, CF-only mods, server, releases, KubeJS, performance, EMI, default options, pack pages).
+- `docs/guides/`: one task per page (choosing a mod, wrong mod side, CF-only mods, server, releases, KubeJS, performance, playing from a worktree, EMI, default options, pack pages).
 - `docs/reference/`: `tasks.md`, `workflows.md`, `configuration.md`, `pakku.md`.
 - **Pakku is not in Context7.** Use `docs/reference/pakku.md` (condensed) or https://juraj-hrivnak.github.io/Pakku/.
 - `docs/superpowers/` holds design history and is not copied into packs.
