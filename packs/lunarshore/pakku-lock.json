@@ -770,6 +770,42 @@
             ]
         },
         {
+            "pakku_id": "9ZwB9L2umQpR5kUL",
+            "type": "MOD",
+            "slug": {
+                "curseforge": "argentum-startup-optimization"
+            },
+            "name": {
+                "curseforge": "Argentum (Startup Optimization)"
+            },
+            "id": {
+                "curseforge": "1868934"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "argentum-1.0.19.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10512/143/argentum-1.0.19.jar",
+                    "id": "10512143",
+                    "parent_id": "1868934",
+                    "hashes": {
+                        "sha1": "160fae7e8feceef3bf3cf4d41925397310dd3c88",
+                        "md5": "474336281a7354b1ae78c95788b68cf7"
+                    },
+                    "required_dependencies": [],
+                    "size": 695099,
+                    "date_published": "2026-12-21T22:32:06.590Z"
+                }
+            ]
+        },
+        {
             "pakku_id": "Jd2GwJFUXCH4RyHy",
             "type": "MOD",
             "side": "BOTH",

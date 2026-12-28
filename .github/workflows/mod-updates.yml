@@ -32,11 +32,12 @@ jobs:
         outputs:
             packs: ${{ steps.packs.outputs.packs }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-            - uses: jdx/mise-action@v5.6.2
-
-            - run: pnpm install --frozen-lockfile
+            # scripts/packs.ts needs only Node: no npm packages, no Java.
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+              with:
+                  install_args: node
 
             - name: List packs
               id: packs
@@ -63,21 +64,20 @@ jobs:
         env:
             PACK: ${{ matrix.pack }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
-            - uses: jdx/mise-action@v5.6.2
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
-            - name: Cache Pakku downloads
-              uses: actions/cache@v6.1.0
+            # Read-only: ci.yml saves this cache on main.
+            - name: Restore Pakku downloads
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: packs/${{ matrix.pack }}/build/.cache
                   key: pakku-${{ runner.os }}-${{ matrix.pack }}-${{ hashFiles(format('packs/{0}/pakku-lock.json', matrix.pack)) }}
                   restore-keys: |
                       pakku-${{ runner.os }}-${{ matrix.pack }}-
-
-            - run: pnpm install --frozen-lockfile
 
             - run: task setup PACK="$PACK"
 
@@ -123,6 +123,8 @@ jobs:
               id: smoke
               if: steps.changes.outputs.changed == 'true'
               continue-on-error: true
+              env:
+                  SMOKE_MEMORY: 6G
               run: task server:smoke PACK="$PACK"
               timeout-minutes: 20
 
@@ -154,7 +156,7 @@ jobs:
             - name: Open or update pull request
               id: pr
               if: steps.changes.outputs.changed == 'true'
-              uses: peter-evans/create-pull-request@v8.1.4
+              uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
               with:
                   token: ${{ secrets.BOT_TOKEN || github.token }}
                   branch: bot/mod-updates-${{ matrix.pack }}

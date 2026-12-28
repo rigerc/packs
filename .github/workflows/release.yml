@@ -9,7 +9,7 @@ on:
         tags: ["*/[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions:
-    contents: write
+    contents: read
 
 concurrency:
     group: release-${{ github.ref }}
@@ -29,7 +29,7 @@ jobs:
             TAG: ${{ github.ref_name }}
             BUILD_SERVERPACK: ${{ vars.BUILD_SERVERPACK == 'true' && 'true' || 'false' }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
@@ -63,17 +63,16 @@ jobs:
                       echo "title=$name $version"
                   } >> "$GITHUB_OUTPUT"
 
-            - uses: jdx/mise-action@v5.6.2
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
-            - name: Cache Pakku downloads
-              uses: actions/cache@v6.1.0
+            # Read-only: a cache saved for a tag is of no use to any other run.
+            - name: Restore Pakku downloads
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: packs/${{ steps.tag.outputs.pack }}/build/.cache
                   key: pakku-${{ runner.os }}-${{ steps.tag.outputs.pack }}-${{ hashFiles(format('packs/{0}/pakku-lock.json', steps.tag.outputs.pack)) }}
                   restore-keys: |
                       pakku-${{ runner.os }}-${{ steps.tag.outputs.pack }}-
-
-            - run: pnpm install --frozen-lockfile
 
             - run: task setup PACK="$PACK"
 
@@ -91,7 +90,7 @@ jobs:
                   echo "serverpack=$BUILD_SERVERPACK" >> "$GITHUB_OUTPUT"
 
             - name: Upload the exports
-              uses: actions/upload-artifact@v7.0.2
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: exports
                   path: |
@@ -111,20 +110,21 @@ jobs:
             matrix:
                 export: [modrinth, curseforge]
         env:
+            SMOKE_MEMORY: 6G
             TAG: ${{ github.ref_name }}
             PACK: ${{ needs.build.outputs.pack }}
             VERSION: ${{ needs.build.outputs.version }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
-            - uses: jdx/mise-action@v5.6.2
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
             - run: pnpm install --frozen-lockfile
 
             - name: Download the exports
-              uses: actions/download-artifact@v8.0.2
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   name: exports
                   path: packs/${{ needs.build.outputs.pack }}/build
@@ -146,21 +146,21 @@ jobs:
         needs: [build, smoke]
         runs-on: ubuntu-latest
         timeout-minutes: 30
+        permissions:
+            contents: write
         env:
             TAG: ${{ github.ref_name }}
             PACK: ${{ needs.build.outputs.pack }}
             VERSION: ${{ needs.build.outputs.version }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
-            - uses: jdx/mise-action@v5.6.2
-
-            - run: pnpm install --frozen-lockfile
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
             - name: Download the exports
-              uses: actions/download-artifact@v8.0.2
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   name: exports
                   path: packs/${{ needs.build.outputs.pack }}/build
@@ -182,7 +182,7 @@ jobs:
 
             - name: Create GitHub Release
               id: ghrelease
-              uses: softprops/action-gh-release@v3.1.0
+              uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
               with:
                   tag_name: ${{ github.ref_name }}
                   name: ${{ needs.build.outputs.title }}
@@ -195,7 +195,6 @@ jobs:
                       ${{ needs.build.outputs.serverpack == 'true' && format('packs/{0}/build/serverpack/*.zip', needs.build.outputs.pack) || '' }}
 
             - name: Publish to Modrinth
-              id: modrinth
               env:
                   MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
               run: |
@@ -223,36 +222,3 @@ jobs:
                     echo "::error::CurseForge upload failed, but the GitHub Release already exists. Re-run this job: a recorded upload is not repeated. See docs/troubleshooting.md#publish-curseforge-failed"
                     exit 1
                   fi
-
-            - name: Notify Discord
-              if: ${{ !cancelled() && steps.ghrelease.outcome == 'success' }}
-              env:
-                  MODRINTH_OUTCOME: ${{ steps.modrinth.outcome }}
-                  DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-                  MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-                  RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
-              run: |
-                  if [ -z "$DISCORD_WEBHOOK" ]; then
-                    echo "::notice::Skipping Discord notification: set the DISCORD_WEBHOOK secret to enable it."
-                    exit 0
-                  fi
-                  name=$(jq -r '.name' "packs/$PACK/pakku.json")
-                  project=""
-                  if [ -f "packs/$PACK/pack.json" ]; then
-                    project=$(jq -r '.modrinthProjectId // ""' "packs/$PACK/pack.json")
-                  fi
-                  links="GitHub: $RELEASE_URL"
-                  if [ "$MODRINTH_OUTCOME" = "success" ] && [ -n "$MODRINTH_TOKEN" ] && [ -n "$project" ]; then
-                    links="$links"$'\n'"Modrinth: https://modrinth.com/project/$project/version/$VERSION"
-                  fi
-                  notes=$(cat "packs/$PACK/build/release-notes.md")
-                  head="**$name $VERSION** is out!"$'\n\n'
-                  tail=$'\n\n'"$links"
-                  suffix=$'\n'"... (truncated, full notes: $RELEASE_URL)"
-                  budget=$((2000 - ${#head} - ${#tail} - ${#suffix}))
-                  if [ $((${#head} + ${#notes} + ${#tail})) -gt 2000 ]; then
-                    notes="${notes:0:$budget}$suffix"
-                  fi
-                  jq -n --arg content "$head$notes$tail" '{content: $content, allowed_mentions: {parse: []}}' \
-                    | curl --fail-with-body -sS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK" \
-                    || echo "::warning::Discord notification failed; the release itself is unaffected."

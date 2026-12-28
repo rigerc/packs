@@ -77,13 +77,13 @@ On a multiplatform pack `mods:add`, `mods:link` and `mods:update` need a [CurseF
 
 One server runs at a time; each pack keeps its own world.
 
-| Task                 | Does                                                                                                                                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `task server:up`     | pack: build the dev pack and start server + playit (`SERVER_USE_ENV_PACK=true` skips the build; `AUTH_SERVER` in `server/.env` enables Ely.by and other auth servers). |
-| `task server:down`   | pack: stop them.                                                                                                                                                       |
-| `task server:logs`   | pack: follow the logs.                                                                                                                                                 |
-| `task server:update` | pack: pull images and force a modpack resync.                                                                                                                          |
-| `task server:smoke`  | pack: boot a throwaway server from the built `.mrpack` and wait for the ready line. `-- --curseforge` boots the CurseForge zip (needs `CURSEFORGE_API_KEY`).           |
+| Task                 | Does                                                                                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `task server:up`     | pack: build the dev pack and start server + playit (`SERVER_USE_ENV_PACK=true` skips the build; `AUTH_SERVER` in `server/.env` enables Ely.by and other auth servers).                                             |
+| `task server:down`   | pack: stop them.                                                                                                                                                                                                   |
+| `task server:logs`   | pack: follow the logs.                                                                                                                                                                                             |
+| `task server:update` | pack: pull images and force a modpack resync.                                                                                                                                                                      |
+| `task server:smoke`  | pack: boot a throwaway server from the built `.mrpack` and wait for the ready line. `-- --curseforge` boots the CurseForge zip (needs `CURSEFORGE_API_KEY`). `SMOKE_MEMORY` sets the server memory (default `3G`). |
 
 ## Verify it worked
 

@@ -1,8 +1,11 @@
 name: CI
 
 # `check` runs the repository-wide checks, `changes` lists the packs this push or PR touched,
-# `pack` builds and smoke-tests each of them. `result` is the one job to require in branch
-# protection: it also passes when no pack changed.
+# `pack` builds each of them. `result` is the one job to require in branch protection: it also
+# passes when no pack changed.
+#
+# The slow tests (server smoke test, new-pack self-test) run locally before a push and here only on
+# a manual run, which covers every pack. Releases and mod updates have their own smoke test.
 
 on:
     push:
@@ -23,21 +26,11 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 30
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
-            - uses: jdx/mise-action@v5.6.2
-
-            - name: Cache Pakku downloads
-              uses: actions/cache@v6.1.0
-              with:
-                  path: packs/*/build/.cache
-                  key: pakku-${{ runner.os }}-check-${{ hashFiles('packs/*/pakku-lock.json') }}
-                  restore-keys: |
-                      pakku-${{ runner.os }}-
-
-            - run: pnpm install --frozen-lockfile
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
             - run: task setup
 
@@ -47,7 +40,7 @@ jobs:
 
             # A pack fresh from `task packs:new` must pass the checks, the tests and the build.
             - name: New pack passes check, test and build
-              if: ${{ hashFiles('packs/bastionpack/pakku.json') != '' }}
+              if: ${{ github.event_name == 'workflow_dispatch' && hashFiles('packs/bastionpack/pakku.json') != '' }}
               run: |
                   copy="$RUNNER_TEMP/repo"
                   cp -R . "$copy"
@@ -63,13 +56,14 @@ jobs:
         outputs:
             packs: ${{ steps.packs.outputs.packs }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
-            - uses: jdx/mise-action@v5.6.2
-
-            - run: pnpm install --frozen-lockfile
+            # scripts/packs.ts needs only Node: no npm packages, no Java.
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+              with:
+                  install_args: node
 
             - name: List changed packs
               id: packs
@@ -108,34 +102,44 @@ jobs:
         env:
             PACK: ${{ matrix.pack }}
         steps:
-            - uses: actions/checkout@v7.0.1
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
 
-            - uses: jdx/mise-action@v5.6.2
+            - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
-            - name: Cache Pakku downloads
-              uses: actions/cache@v6.1.0
+            - name: Restore Pakku downloads
+              id: cache
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: packs/${{ matrix.pack }}/build/.cache
                   key: pakku-${{ runner.os }}-${{ matrix.pack }}-${{ hashFiles(format('packs/{0}/pakku-lock.json', matrix.pack)) }}
                   restore-keys: |
                       pakku-${{ runner.os }}-${{ matrix.pack }}-
 
-            - run: pnpm install --frozen-lockfile
-
             - run: task setup PACK="$PACK"
 
             - run: task build PACK="$PACK"
 
+            # Only main saves: every other run can read its cache, but none can read a PR's.
+            - name: Save Pakku downloads
+              if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: packs/${{ matrix.pack }}/build/.cache
+                  key: ${{ steps.cache.outputs.cache-primary-key }}
+
             - name: Upload .mrpack
-              uses: actions/upload-artifact@v7.0.2
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: mrpack-${{ matrix.pack }}
                   path: packs/${{ matrix.pack }}/build/modrinth/*.mrpack
                   if-no-files-found: error
 
             - name: Server smoke test
+              if: ${{ github.event_name == 'workflow_dispatch' }}
+              env:
+                  SMOKE_MEMORY: 6G
               run: task server:smoke PACK="$PACK"
               timeout-minutes: 20
 

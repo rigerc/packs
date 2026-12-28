@@ -12,6 +12,7 @@ All notable changes to this modpack are documented here. The format follows [Kee
 - Record the bundled Modrinth and CurseForge jars, with licence reasons, in `pack.json`; publishing stays disabled.
 - Carry the original decisions and known problems in `NOTES.md` and `keybind-shares.json`.
 - Add Vanilla Backport and its library, Platform: mobs, biomes and blocks from newer Minecraft versions, such as the Pale Garden, Happy Ghast and Copper Golem. Its wild zombie horses are off, because Icy's Better Horses already spawns them.
+- Add Argentum, which is meant to shorten the startup of the game and the server. It keeps a cache in `.argentum/`, which is safe to delete.
 
 ### Changed
 
