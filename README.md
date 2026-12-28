@@ -17,6 +17,7 @@ BastionPack is derived from [PanPack](https://github.com/ThePansmith/PanPack) by
 - **Server smoke test** in CI: a real `itzg/minecraft-server` boots each changed pack before anything is published.
 - **Weekly mod-update PR** per pack with a readable diff and the smoke-test result.
 - **Play from the repository**: `task play` links a PandoraLauncher instance to the pack folder, so configs the game writes show up in Git.
+- **Pack pages**: `task site:build` makes a website of what is in each pack, and CI publishes it on GitHub Pages once you turn that on.
 - **Local server** with Docker and playit.gg: `task server:up`.
 - **Batteries included**: Sodium, ModernFix, FerriteCore, ImmediatelyFast, EntityCulling, Lithium, KubeJS, JEI, Jade and more.
 
@@ -40,7 +41,7 @@ With [PandoraLauncher](https://github.com/Moulberry/PandoraLauncher) installed, 
 
 - [Getting started](docs/getting-started.md), [Concepts](docs/concepts.md), [For players](docs/players.md)
 - [Troubleshooting](docs/troubleshooting.md): every script error links here
-- Guides in [docs/guides/](docs/guides/): [wrong mod side](docs/guides/wrong-mod-side.md), [mod not on Modrinth](docs/guides/mod-not-on-modrinth.md), [local server](docs/guides/local-server-docker.md), [first Modrinth release](docs/guides/first-modrinth-release.md), [KubeJS](docs/guides/kubejs-recipes-and-optional-compat.md), [performance](docs/guides/performance-low-end.md), [default options](docs/guides/default-options.md), [switching to EMI](docs/guides/switching-to-emi.md)
+- Guides in [docs/guides/](docs/guides/): [wrong mod side](docs/guides/wrong-mod-side.md), [mod not on Modrinth](docs/guides/mod-not-on-modrinth.md), [local server](docs/guides/local-server-docker.md), [first Modrinth release](docs/guides/first-modrinth-release.md), [KubeJS](docs/guides/kubejs-recipes-and-optional-compat.md), [performance](docs/guides/performance-low-end.md), [default options](docs/guides/default-options.md), [pack pages](docs/guides/pack-site.md), [switching to EMI](docs/guides/switching-to-emi.md)
 - Reference: [tasks](docs/reference/tasks.md), [workflows](docs/reference/workflows.md), [configuration](docs/reference/configuration.md), [Pakku](docs/reference/pakku.md)
 - AI agents: [AGENTS.md](AGENTS.md). Contributors: [CONTRIBUTING.md](CONTRIBUTING.md)
 

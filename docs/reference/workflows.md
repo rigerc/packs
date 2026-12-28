@@ -31,6 +31,10 @@ Weekly (Monday) and on manual dispatch, once per pack. A pack that targets Curse
 
 PRs opened with `GITHUB_TOKEN` do not trigger other workflows, which is why the test runs inside this workflow. Setting `BOT_TOKEN` makes normal CI run on the PR too.
 
+## site.yml
+
+Runs on pushes to `main` that change a pack or the page generator, and on manual dispatch. Builds the [pack pages](../guides/pack-site.md) and publishes them on GitHub Pages. If Modrinth cannot be reached it fails and the published pages stay. Until GitHub Pages is on (Settings, Pages, Source: **GitHub Actions**) it only builds, with a notice.
+
 ## Secrets and variables
 
 Set in the repo under Settings, Secrets and variables, Actions.

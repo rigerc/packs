@@ -62,15 +62,18 @@ Every pack must set the base options and keep KubeJS's web server off (`kubejs/c
 
 ## Other files
 
-| File                      | Purpose                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------- |
-| `Taskfile.yml`            | Task definitions and the pinned `PAKKU_*` and `AUTHLIB_*` versions and hashes.              |
-| `mise.toml`               | Pinned Java 21, Node 26, pnpm, Task.                                                        |
-| `packs/.gitignore`        | Which game files in a pack folder are never committed.                                      |
-| `packs/<id>/CHANGELOG.md` | Keep a Changelog format; releases promote `## [Unreleased]`.                                |
-| `server/.env`             | Local server settings (gitignored, copy of `server/.env.example`).                          |
-| `server/<id>.env`         | Optional, gitignored: settings for one pack, read after `server/.env`.                      |
-| `.env`                    | Local credentials (gitignored): `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`, `CURSEFORGE_API_KEY`. |
+| File                         | Purpose                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `Taskfile.yml`               | Task definitions and the pinned `PAKKU_*` and `AUTHLIB_*` versions and hashes.              |
+| `mise.toml`                  | Pinned Java 21, Node 26, pnpm, Task.                                                        |
+| `packs/.gitignore`           | Which game files in a pack folder are never committed.                                      |
+| `packs/<id>/CHANGELOG.md`    | Keep a Changelog format; releases promote `## [Unreleased]`.                                |
+| `packs/<id>/site.json`       | Optional words and links for the pack's [public page](../guides/pack-site.md).              |
+| `packs/<id>/site-names.json` | Generated: item names for the quests on that page.                                          |
+| `templates/site/`            | HTML, CSS, script and font of the public pages.                                             |
+| `server/.env`                | Local server settings (gitignored, copy of `server/.env.example`).                          |
+| `server/<id>.env`            | Optional, gitignored: settings for one pack, read after `server/.env`.                      |
+| `.env`                       | Local credentials (gitignored): `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`, `CURSEFORGE_API_KEY`. |
 
 ## Verify it worked
 

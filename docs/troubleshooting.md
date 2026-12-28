@@ -627,6 +627,50 @@ The development instance is `<id>-dev` in PandoraLauncher's data folder: `PANDOR
 - Cause: `saves/` is on another drive than the pack, or is not writable.
 - Fix: move the world folder named in the hint into `saves/` yourself.
 
+## Pack pages
+
+### Site usage
+
+- Symptom: `task site:build` prints a usage line.
+- Cause: an unknown flag, or a pack ID after `--`.
+- Fix: select a pack with `PACK=<id>`, and put only the flags from the [guide](guides/pack-site.md) after `--`.
+
+### Site no packs
+
+- Symptom: `There are no packs to list`.
+- Cause: `packs/` is empty, or every pack has `"listed": false` in its `site.json`.
+- Fix: list at least one pack, or build a single page with `task site:build PACK=<id>`.
+
+### Site JSON invalid
+
+- Symptom: `packs/<id>/site.json: …`.
+- Cause: the named field is unknown, too long or of the wrong type, a link is not `https`, or a config highlight names a file that the pack does not ship.
+- Fix: correct that field; the [guide](guides/pack-site.md#add-your-own-words) shows them all.
+
+### Site quests invalid
+
+- Symptom: a quest file `is not valid JSON` or `must be a JSON object`, or a quest chapter `has no chapter.json`.
+- Cause: a file under `packs/<id>/config/embersquesting/` is damaged or missing.
+- Fix: correct the named file, or restore it from Git.
+
+### Site names invalid
+
+- Symptom: `packs/<id>/site-names.json is not a list of names`.
+- Cause: the generated file was edited or badly merged.
+- Fix: restore it from Git, or run `task site:build PACK=<id> -- --refresh-names`.
+
+### Site names unavailable
+
+- Symptom: `packs/<id> has no mods to read names from`, `Found no Minecraft … jar to read names from`, or `… holds no Minecraft language file`.
+- Cause: `--refresh-names` reads the names from the mods and from Minecraft, and one of them is not on this computer.
+- Fix: run `task setup PACK=<id>` for the mods. For Minecraft, add `--minecraft-jar <file>` with the client jar of that version from your launcher.
+
+### Site git failed
+
+- Symptom: `git ls-files failed in …`.
+- Cause: the pages list only files that Git does not ignore, and this folder is not a working Git checkout.
+- Fix: run the task in a clone of the repository, and follow Git's own message in the hint.
+
 ## Docs
 
 ### Docs check failed

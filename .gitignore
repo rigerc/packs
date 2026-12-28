@@ -7,6 +7,9 @@ pakku.jar
 !pakku.json
 !pakku-lock.json
 
+# Public pack pages, built by task site:build and .github/workflows/site.yml
+/site/
+
 # Node.js
 **/node_modules/
 

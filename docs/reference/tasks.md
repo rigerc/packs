@@ -58,6 +58,12 @@ On a multiplatform pack `mods:add`, `mods:link` and `mods:update` need a [CurseF
 | `task publish:modrinth -- ...`   | pack: upload the built `.mrpack`. Flags: `--dry-run`, `--skip-existing`, `--version x.y.z`. Reads `.env` and the pack's `pack.json`.       |
 | `task publish:curseforge -- ...` | pack: upload the built CurseForge zip once per release. Flags: `--dry-run`, `--version x.y.z`. Reads `.env`; needs `gh` for a real upload. |
 
+## Website
+
+| Task              | Does                                                                                                                                                                                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `task site:build` | Write the public [pack pages](../guides/pack-site.md) of all packs to `site/`, or only one with `PACK=<id>`; the current folder does not count. Flags: `--refresh-meta`, `--require-meta` (fail without Modrinth), `--refresh-names`, `--minecraft-jar <file>`. |
+
 ## Worlds
 
 | Task                          | Does                                                                                                                                                                                       |

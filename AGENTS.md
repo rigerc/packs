@@ -18,15 +18,17 @@ Guide for AI coding agents (and humans) working in this repository. BastionPack 
 | `Taskfile.yml`               | The single entry point; also pins Pakku (`PAKKU_VERSION`, `PAKKU_SHA256`). `pakku.jar` lives beside it.                     |
 | `scripts/`                   | Node 26 TypeScript (run natively, erasable syntax, `.ts` imports) behind the tasks. Tests are `*.test.ts` next to the code. |
 | `server/`                    | `compose.yaml` (itzg + playit) and `.env.example`; optional `<id>.env` per pack.                                            |
+| `packs/<id>/site.json`       | Optional words for the pack's public page; `site-names.json` beside it is generated.                                        |
+| `templates/site/`            | HTML, CSS and script of the public pages (`scripts/site.ts`, `scripts/lib/site/`).                                          |
 | `oxlint-plugin/`             | Example custom lint rule.                                                                                                   |
 | `docs/`                      | All documentation (see below).                                                                                              |
-| `.github/workflows/`         | `ci.yml`, `release.yml`, `mod-updates.yml`.                                                                                 |
+| `.github/workflows/`         | `ci.yml`, `release.yml`, `mod-updates.yml`, `site.yml`.                                                                     |
 
 ## Tasks
 
 Run `task --list` for the live list. Details: `docs/reference/tasks.md`.
 
-`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `pandora:link`, `play`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `mods:link`, `world:pregen`, `release`, `publish:modrinth`, `publish:curseforge`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
+`setup`, `packs:list`, `packs:new`, `doctor`, `build`, `check`, `fix`, `test`, `check:types`, `check:staged`, `hooks:install`, `pandora:link`, `play`, `mods:find`, `mods:add`, `mods:rm`, `mods:update`, `mods:link`, `world:pregen`, `site:build`, `release`, `publish:modrinth`, `publish:curseforge`, `server:up`, `server:down`, `server:logs`, `server:update`, `server:smoke`.
 
 Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pack; otherwise they stop. `task doctor ALL=true` checks every pack. Pack IDs are permanent (release tags, world volumes and links use them).
 
@@ -48,7 +50,7 @@ Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pa
 - `README.md`: what it is, 5-minute start, credits.
 - `docs/getting-started.md`, `docs/concepts.md`, `docs/players.md`
 - `docs/troubleshooting.md`: symptom, cause, fix; every script error links here.
-- `docs/guides/`: one task per page (wrong mod side, CF-only mods, server, releases, KubeJS, performance, EMI, default options).
+- `docs/guides/`: one task per page (wrong mod side, CF-only mods, server, releases, KubeJS, performance, EMI, default options, pack pages).
 - `docs/reference/`: `tasks.md`, `workflows.md`, `configuration.md`, `pakku.md`.
 - **Pakku is not in Context7.** Use `docs/reference/pakku.md` (condensed) or https://juraj-hrivnak.github.io/Pakku/.
 - `docs/superpowers/` holds design history and is not copied into packs.

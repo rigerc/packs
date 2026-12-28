@@ -62,6 +62,7 @@ beforeEach(() => {
     put("packs/source/pakku.json", JSON.stringify(config));
     put("packs/source/pakku-lock.json", lock);
     put("packs/source/config/defaultoptions/options.txt", defaults);
+    put("packs/source/site.json", '{"tagline":"Source\'s own words"}');
     put("packs/source/CHANGELOG.md", "old history");
     put(`packs/source/${CA}`, caToml);
     put("packs/source/kubejs/server_scripts/a.js", "// a");
@@ -96,6 +97,7 @@ test("copies tracked files and writes fresh metadata", async () => {
     assert.match(read("packs/tea/README.md"), /^# Engineer's Tea$/m);
     assert.match(read("packs/tea/README.md"), /PACK=tea/);
     assert.deepEqual(readPackMeta(join(root, "packs/tea")), emptyPackMeta());
+    assert.equal(existsSync(join(root, "packs/tea/site.json")), false);
     assert.equal(existsSync(join(root, "packs/tea/mods")), false);
     assert.equal(existsSync(join(root, "packs/tea/untracked.txt")), false);
     const ca = read(`packs/tea/${CA}`);

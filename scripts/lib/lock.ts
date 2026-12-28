@@ -11,10 +11,14 @@ export type LockedFile = {
     parent_id?: string;
     url?: string;
     hashes?: Record<string, string>;
+    /** Project IDs on this file's platform. */
+    required_dependencies?: string[];
 };
 
 export type LockProject = {
     pakku_id: string;
+    /** `pakku_id`s of the projects this one is linked to. */
+    pakku_links?: string[];
     type: string;
     side?: ProjectSide;
     slug: Record<string, string>;
@@ -40,9 +44,12 @@ export type PakkuConfig = {
     overrides?: string[];
     server_overrides?: string[];
     client_overrides?: string[];
+    /** Folders by project type, for example `shader_packs`. */
+    paths?: Record<string, string>;
     projects?: Record<
         string,
         {
+            type?: string;
             side?: ProjectSide;
             export?: boolean;
             update_strategy?: string;

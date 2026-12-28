@@ -141,6 +141,14 @@ tasks:
         cmds:
             - node scripts/pregen.ts {{.CLI_ARGS}}
 
+    site:build:
+        desc: "Write the public pack pages to site/: task site:build [PACK=<id>] [-- --refresh-meta] [--refresh-names]"
+        env:
+            TASK_PACK: "{{.PACK}}"
+            PACK_CWD: "{{.USER_WORKING_DIR}}"
+        cmds:
+            - node scripts/site.ts {{.CLI_ARGS}}
+
     release:
         desc: "Cut a release (changelog, commit, tag <id>/x.y.z, push): task release PACK=<id> -- x.y.z"
         env:
