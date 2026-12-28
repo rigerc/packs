@@ -42,7 +42,8 @@
             "cyberpunk2077-mod": "All Rights Reserved (Create: Chromeware); CurseForge-only, verify modpack redistribution permission before publishing",
             "axonos-keybinds": "All Rights Reserved; CurseForge-only and client-only, source NOTES.md says its page allows use in any modpack",
             "axonos-core": "All Rights Reserved; CurseForge-only and client-only, source NOTES.md says its page allows use in any modpack",
-            "icys-lib": "BML-1.0, which allows modpacks with attribution; CurseForge-only library that Icy's Better Horses needs from 2.5.0"
+            "icys-lib": "BML-1.0, which allows modpacks with attribution; CurseForge-only library that Icy's Better Horses needs from 2.5.0",
+            "argentum-startup-optimization": "PolyForm Shield 1.0.0, which allows distribution with a link to its terms (LunarShore NOTES.md); CurseForge-only, so the Modrinth export bundles the jar"
         }
     }
 }
