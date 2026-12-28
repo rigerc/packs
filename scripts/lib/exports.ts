@@ -164,7 +164,9 @@ function checkModrinth(pack: Pack, file: string, result: Result): void {
         const side = sideOf(pack.config, project);
         const client = entry.env?.client !== "unsupported";
         const server = entry.env?.server !== "unsupported";
-        if (client !== (side !== "SERVER") || server !== (side !== "CLIENT")) {
+        const needsClient =
+            side !== "SERVER" || pack.config.export_server_side_projects_to_client === true;
+        if (client !== needsClient || server !== (side !== "CLIENT")) {
             result.problems.push(
                 `${projectLabel(project)} has side ${side} but is marked client=${entry.env?.client}, server=${entry.env?.server}`,
             );

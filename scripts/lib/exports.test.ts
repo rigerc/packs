@@ -8,7 +8,9 @@ import { BastionError } from "./errors.ts";
 import { checkExports } from "./exports.ts";
 import { emptyPackMeta, type PackMeta } from "./pack-meta.ts";
 
-const MODS = [
+type Mod = { slug: string; side: "BOTH" | "CLIENT" | "SERVER"; cf: number };
+
+const MODS: Mod[] = [
     { slug: "both", side: "BOTH", cf: 1 },
     { slug: "client", side: "CLIENT", cf: 2 },
     { slug: "probejs", side: "CLIENT", cf: 3 },
@@ -43,19 +45,26 @@ type Build = {
     server?: string[];
     extra?: Record<string, string>;
     meta?: PackMeta;
+    mods?: Mod[];
+    exportServerSideToClient?: boolean;
     version?: string;
 };
 
 function pack(b: Build = {}) {
     const index = b.index ?? ["both", "client"];
     const manifest = b.manifest ?? [1, 2];
+    const mods = b.mods ?? MODS;
     const version = b.version ?? "1.0.0";
+    const serverToClient = b.exportServerSideToClient === true;
     put(
         "pakku.json",
         JSON.stringify({
             name: "P",
             version: "0.0.0-dev",
             projects: { probejs: { export: false } },
+            ...(b.exportServerSideToClient === undefined
+                ? {}
+                : { export_server_side_projects_to_client: b.exportServerSideToClient }),
         }),
     );
     put(
@@ -64,7 +73,7 @@ function pack(b: Build = {}) {
             target: "multiplatform",
             mc_versions: ["1.21.1"],
             loaders: { neoforge: "21.1.1" },
-            projects: MODS.map((m) => ({
+            projects: mods.map((m) => ({
                 pakku_id: m.slug,
                 type: "MOD",
                 side: m.side,
@@ -84,13 +93,18 @@ function pack(b: Build = {}) {
             name: "P",
             versionId: version,
             dependencies: { minecraft: "1.21.1", neoforge: "21.1.1" },
-            files: index.map((slug) => ({
-                path: `mods/${slug}.jar`,
-                env: {
-                    client: "required",
-                    server: slug === "both" ? "required" : "unsupported",
-                },
-            })),
+            files: index.map((slug) => {
+                const mod = mods.find((m) => m.slug === slug);
+                const client = mod?.side !== "SERVER" || serverToClient;
+                const server = mod?.side !== "CLIENT";
+                return {
+                    path: `mods/${slug}.jar`,
+                    env: {
+                        client: client ? "required" : "unsupported",
+                        server: server ? "required" : "unsupported",
+                    },
+                };
+            }),
         },
         ...b.extra,
     });
@@ -133,6 +147,28 @@ test("correct exports pass and report their mod counts", () => {
             ["serverpack", 1],
         ],
     );
+});
+
+const SERVER_MOD: Mod = { slug: "server", side: "SERVER", cf: 4 };
+
+test("server-only mods stay client-unsupported in the mrpack by default", () => {
+    pack({
+        mods: [...MODS, SERVER_MOD],
+        index: ["both", "client", "server"],
+        server: ["both", "server"],
+    });
+    check();
+});
+
+test("server-only mods exported to clients are required on both sides in the mrpack", () => {
+    pack({
+        mods: [...MODS, SERVER_MOD],
+        exportServerSideToClient: true,
+        index: ["both", "client", "server"],
+        manifest: [1, 2, 4],
+        server: ["both", "server"],
+    });
+    check();
 });
 
 const UNLINKED: Build = {
