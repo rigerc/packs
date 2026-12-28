@@ -15,7 +15,7 @@ export function projectLabel(p: LockProject): string {
     return p.slug["modrinth"] ?? p.slug["curseforge"] ?? projectKeys(p)[0] ?? "(unnamed mod)";
 }
 
-function configured<K extends "side" | "export" | "redistributable">(
+function configured<K extends "type" | "side" | "export" | "redistributable">(
     config: PakkuConfig,
     p: LockProject,
     field: K,
@@ -23,6 +23,9 @@ function configured<K extends "side" | "export" | "redistributable">(
     const key = projectKeys(p).find((k) => config.projects?.[k]?.[field] !== undefined);
     return key === undefined ? undefined : config.projects?.[key]?.[field];
 }
+
+export const typeOf = (config: PakkuConfig, p: LockProject): string =>
+    configured(config, p, "type") ?? p.type;
 
 export const sideOf = (config: PakkuConfig, p: LockProject): ProjectSide =>
     configured(config, p, "side") ?? p.side ?? "BOTH";

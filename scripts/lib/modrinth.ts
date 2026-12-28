@@ -12,6 +12,9 @@ export type ModrinthProject = {
     server_side: string;
     updated: string;
     license: { id: string };
+    description?: string;
+    icon_url?: string | null;
+    categories?: string[];
 };
 
 export type SearchHit = {
@@ -33,6 +36,8 @@ export type ModrinthClient = {
         project: string,
         f?: { gameVersion?: string; loader?: string },
     ): Promise<{ id: string; version_number: string }[]>;
+    /** The versions that hold these files, by SHA-1; unknown files are left out. */
+    getVersionsByHash(hashes: string[]): Promise<Record<string, { version_number: string }>>;
     createVersion(form: FormData): Promise<{ id: string }>;
 };
 
@@ -51,6 +56,7 @@ export function createModrinthClient(opts: {
         timeoutMs = 15_000,
     ): Promise<T> {
         const headers: Record<string, string> = { "User-Agent": opts.userAgent };
+        if (typeof init.body === "string") headers["Content-Type"] = "application/json";
         if (opts.token) headers["Authorization"] = opts.token;
         let res: Response;
         try {
@@ -130,6 +136,11 @@ export function createModrinthClient(opts: {
             if (f.loader) qs.set("loaders", JSON.stringify([f.loader]));
             const q = qs.size ? `?${qs}` : "";
             return request(`/project/${encodeURIComponent(project)}/version${q}`);
+        },
+        getVersionsByHash(hashes) {
+            if (hashes.length === 0) return Promise.resolve({});
+            const body = JSON.stringify({ hashes, algorithm: "sha1" });
+            return request("/version_files", { method: "POST", body });
         },
         createVersion(form) {
             return request<{ id: string }>("/version", { method: "POST", body: form }, 300_000);

@@ -27,6 +27,7 @@ function fakeClient(existing: string[] = []) {
     const client: ModrinthClient = {
         search: async () => [],
         getProjects: async () => [],
+        getVersionsByHash: async () => ({}),
         listVersions: async () => existing.map((v, i) => ({ id: `v${i}`, version_number: v })),
         createVersion: async (form) => {
             calls.create++;

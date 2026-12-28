@@ -1,0 +1,81 @@
+name: Site
+
+# Builds the public pack pages with `task site:build` and publishes them on GitHub Pages.
+#
+# Repo setting required: Settings > Pages > Source must be "GitHub Actions".
+# Until then the pages are only built, and the run says so.
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - packs/**
+            - scripts/site.ts
+            - scripts/lib/**
+            - templates/site/**
+            - Taskfile.yml
+            - .github/workflows/site.yml
+    workflow_dispatch:
+
+permissions: {}
+
+# One deployment at a time: a running one finishes, and only the newest waiting one follows.
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            pages: read
+        outputs:
+            enabled: ${{ steps.pages.outputs.enabled }}
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  # The pages show each pack's latest release, which comes from the tags.
+                  fetch-depth: 0
+
+            - uses: jdx/mise-action@v5.6.2
+
+            - run: pnpm install --frozen-lockfile
+
+            # Without Modrinth the pages would lose icons and descriptions, so the published ones stay.
+            - run: task site:build -- --require-meta
+
+            - name: Check that GitHub Pages is on
+              id: pages
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  if answer=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1); then
+                      echo "enabled=true" >> "$GITHUB_OUTPUT"
+                  elif grep -q 'HTTP 404' <<< "$answer"; then
+                      echo "::notice::Built but not published: set Settings > Pages > Source to GitHub Actions; see docs/guides/pack-site.md"
+                  else
+                      echo "$answer" >&2
+                      exit 1
+                  fi
+
+            - uses: actions/upload-pages-artifact@v5.0.1
+              if: steps.pages.outputs.enabled == 'true'
+              with:
+                  path: site
+
+    deploy:
+        needs: build
+        if: ${{ needs.build.outputs.enabled == 'true' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@v5.0.1

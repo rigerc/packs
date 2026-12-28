@@ -148,6 +148,8 @@ function render(dir: string, o: NewPackOptions, a: PackAnswers): void {
     writeFileSync(join(dir, "CHANGELOG.md"), freshChangelog());
     writeFileSync(join(dir, "README.md"), renderReadme(o.id, a));
     writeFileSync(join(dir, "pack.json"), `${JSON.stringify(emptyPackMeta(), null, 4)}\n`);
+    // Tagline, links and texts of the source pack's public page.
+    rmSync(join(dir, "site.json"), { force: true });
     const crash = join(dir, CRASH_ASSISTANT_CONFIG);
     if (existsSync(crash)) {
         writeFileSync(crash, renderCrashAssistantConfig(readFileSync(crash, "utf8"), a));

@@ -12,6 +12,7 @@
         "pnpm-lock.yaml",
         "packs/*/pakku.json",
         "packs/*/.pakku/**",
+        "templates/**",
         "LICENSE.md"
     ]
 }
