@@ -636,7 +636,7 @@ Each checkout of the repository, main or Git worktree, has its own development i
 ### Pregen options conflict
 
 - Symptom: `The unfinished world differs in: …` or `holds a world without its record`.
-- Cause: an unfinished world of that name was started with other settings or mods.
+- Cause: an unfinished world of that name was started with other settings or mods, or by a version of this repository with another Chunksmith.
 - Fix: run it with the old settings (or leave them out), choose another name, or delete `packs/<id>/build/pregen/<name>/`.
 
 ### Pregen already running
@@ -657,23 +657,29 @@ Each checkout of the repository, main or Git worktree, has its own development i
 - Cause: no network, or the Maven repository of NeoForge is unreachable.
 - Fix: run the same command again.
 
+### Pregen Chunksmith download
+
+- Symptom: `Failed to download Chunksmith …`, or a checksum mismatch of its jar.
+- Cause: no network, or Modrinth is unreachable.
+- Fix: run the same command again.
+
 ### Pregen server failed
 
-- Symptom: `The server exited`, `did not start`, `did not answer`, `did not take the setting` or `Distant Horizons stopped`.
-- Cause: the server crashed, usually because of a mod, too little memory or an incompatible Distant Horizons version.
+- Symptom: `The server exited`, `did not start`, `did not answer`, `did not take the setting`, `Distant Horizons stopped` or `Chunksmith stopped`.
+- Cause: the server crashed, usually because of a mod, too little memory, or a mod that does not work with Chunksmith or this Distant Horizons version.
 - Fix: read the lines in the message and `packs/<id>/build/pregen/<name>/server/logs/latest.log`, fix the cause (`--memory 6G` for big packs), then run the same command. Changed mods need a new name or a deleted work folder.
 
 ### Pregen stalled
 
-- Symptom: `Distant Horizons made no progress for 10 minutes`.
-- Cause: the pregeneration froze; restarting it did not help.
+- Symptom: `Chunksmith made no progress for 10 minutes`, or the same for `Distant Horizons`.
+- Cause: the pregeneration froze. For Distant Horizons, restarting it did not help. Chunksmith also waits when the server's memory is nearly full; then use a larger `--memory`.
 - Fix: run the same command again; it continues.
 
 ### Pregen incomplete
 
 - Symptom: `N of M chunks … are not finished`.
-- Cause: chunks were not saved. Distant Horizons skips chunks whose distant terrain already exists.
-- Fix: run the same command again, which loads a few missing chunks. If most are missing, delete the work folder and start over.
+- Cause: chunks were not saved, for example because the server was killed.
+- Fix: run the same command again, which generates the missing chunks. If they stay missing, delete the work folder and start over.
 
 ### Pregen region format
 

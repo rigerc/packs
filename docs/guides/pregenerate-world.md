@@ -2,7 +2,7 @@
 
 Use this when you want a single-player world with its terrain and Distant Horizons view already generated, to play in your launcher or to hand to players.
 
-The pack needs [Distant Horizons](https://modrinth.com/mod/distanthorizons), with or without [Turbo for Distant Horizons](https://modrinth.com/mod/turbo-for-distant-horizons) (DHTurbo). Add them with `task mods:add PACK=<id> -- distanthorizons`, both on side `BOTH`.
+The pack needs [Distant Horizons](https://modrinth.com/mod/distanthorizons), with or without [Turbo for Distant Horizons](https://modrinth.com/mod/turbo-for-distant-horizons) (DHTurbo). Add them with `task mods:add PACK=<id> -- distanthorizons`, both on side `BOTH`. The command brings [Chunksmith](https://modrinth.com/mod/chunksmith), which generates the chunks, by itself: do not add it to the pack. Players do not need it.
 
 Settle the mods and data packs that change world generation first: chunks that exist do not change later.
 
@@ -24,7 +24,7 @@ The overworld area is around the spawn point, the Nether around an eighth of it,
 
 The command builds the pack's server files (as `task build SERVERPACK=true` does), installs the NeoForge version of the pack into `packs/<id>/build/pregen/my-world/`, and runs that server on `127.0.0.1` only. It accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for it, as the repository's other servers do. It needs Java 21 and a network connection, not Docker, and never touches the Docker server or its world.
 
-During the run Distant Horizons is told to make real chunks, and DHTurbo is switched to `DISTANT_HORIZONS`, only in that folder. Your pack's configs do not change. When it finishes, every chunk is counted in the region files before the world is delivered.
+Chunksmith generates the chunks, then Distant Horizons adds the distant terrain that it has not recorded yet. Chunksmith's settings, the chunk mode of Distant Horizons and DHTurbo's generator `DISTANT_HORIZONS` apply only in that folder. Your pack's mods and configs do not change. When it finishes, every chunk is counted in the region files before the world is delivered.
 
 ## Play it
 
@@ -40,9 +40,9 @@ Send the zip from `--zip`. Players unpack it into the `saves/` folder of an inst
 
 ## Continue an interrupted run
 
-`Ctrl+C` saves and stops the server; wait for it. Run the same command again to continue the same world. Press `Ctrl+C` twice only to kill a server that hangs.
+`Ctrl+C` saves and stops the server; wait for it. Run the same command again to continue the same world; chunks that exist are skipped. Press `Ctrl+C` twice only to kill a server that hangs.
 
-Options you leave out are taken from the unfinished world. A different seed, radius, dimension, mod list or NeoForge version is an error ([why](../troubleshooting.md#pregen-options-conflict)). To start over, delete `packs/<id>/build/pregen/my-world/`.
+Options you leave out are taken from the unfinished world. A different seed, radius, dimension, mod list, NeoForge or Chunksmith version is an error ([why](../troubleshooting.md#pregen-options-conflict)). To start over, delete `packs/<id>/build/pregen/my-world/`.
 
 ## Verify it worked
 

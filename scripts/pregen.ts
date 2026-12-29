@@ -15,7 +15,7 @@ import { readConfig, readLock } from "./lib/lock.ts";
 import { nbtValue } from "./lib/nbt.ts";
 import { packEnv, selectedPack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
-import { areaChunks, chunkCount } from "./lib/pregen-area.ts";
+import { areaChunks, areaParts, chunkCount, PART_CHUNKS } from "./lib/pregen-area.ts";
 import { unfinishedChunks, type Pos } from "./lib/region.ts";
 import { assertZippable, zipDirectory } from "./lib/zip.ts";
 import { failureContext, isReadyLine } from "./smoke.ts";
@@ -35,6 +35,29 @@ const BYTES_PER_CHUNK = 20_000;
 const SPARE_BYTES = 3 * 1024 ** 3;
 const DH_SLUGS = ["distanthorizons", "distant-horizons"];
 
+/** Generates the chunks. It is added to the work folder only, never to the pack. */
+const CHUNKSMITH = {
+    version: "5.2.0",
+    fileName: "chunksmith-5.2.0+1.21.1-neoforge.jar",
+    url: "https://cdn.modrinth.com/data/4BeAEBIb/versions/ibKdaG1M/chunksmith-5.2.0%2B1.21.1-neoforge.jar",
+    sha256: "8c80290216dddb715856455db8547d9cbce95117ecb97152d710a72c2618e555",
+};
+const CHUNKSMITH_CONFIG = {
+    // Its own distant terrain would need the mod in the player's game; Distant Horizons makes ours.
+    lodEnabled: "off",
+    // It tells server owners to remove Distant Horizons.
+    serverRendererWarning: false,
+    // The progress lines that this script reads.
+    language: "en",
+    silent: false,
+    updateInterval: 2,
+    // These protect players, and nobody plays here. The limits on heap and disk writes stay.
+    autoPauseOnOverload: false,
+    throttleTickBudgetMillis: 500,
+    throttleTargetMspt: 1000,
+    throttleCeilingMillis: 2000,
+};
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const BOOT_MS = 20 * MINUTE;
@@ -46,13 +69,14 @@ const STALLED_MS = 10 * MINUTE;
 const NUDGE_MS = MINUTE;
 const NUDGES = 3;
 const REPORT_MS = 10 * SECOND;
-/** Distant Horizons reports completion while its last sections still run; a second pass fills gaps. */
-const PASSES = 2;
+/** Both mods report completion while their last chunks are still in the works. */
 const SETTLE_MS = 5 * SECOND;
-const FORCELOAD_BATCH = 64;
+/** How long Chunksmith may take to unload the chunks of a finished part. */
+const DRAIN_MS = 30 * SECOND;
 
 const ENDED = /Pregen is (?:complete|cancelled|already running)|Pregen failed.*/;
 const PROGRESS = /Generated radius: ([\d.,]+ \/ [\d.,]+)/;
+const CHUNKSMITH_PROGRESS = /Processed: (\d+) chunks \(([\d.,]+%)\)/;
 const ANSWERED = /There are \d+ of a max/;
 const SAVED = /Saved the game/;
 
@@ -96,6 +120,8 @@ export interface Deps {
     exportServer(): Promise<string>;
     /** Installs the NeoForge server into `serverDir`. */
     installServer(serverDir: string, neoforge: string, signal: AbortSignal): Promise<void>;
+    /** Adds Chunksmith to the server in `serverDir`. */
+    installChunksmith(serverDir: string): Promise<void>;
     startServer(serverDir: string, neoforge: string, memory: string): LineProcess;
 }
 
@@ -105,6 +131,8 @@ type Record_ = {
     dimensions: string[];
     neoforge: string;
     lock: string;
+    /** Missing in worlds begun before Chunksmith generated them. */
+    chunksmith?: string;
     prepared: boolean;
 };
 
@@ -239,6 +267,9 @@ export function resumeRecord(
         differs.push(`NeoForge version (${old.neoforge}, now ${current.neoforge})`);
     }
     if (current.lock !== old.lock) differs.push("mods (pakku-lock.json changed)");
+    if (old.chunksmith !== CHUNKSMITH.version) {
+        differs.push(`Chunksmith version (${old.chunksmith ?? "none"}, now ${CHUNKSMITH.version})`);
+    }
     if (differs.length) {
         throw new BastionError(`The unfinished world differs in: ${differs.join(", ")}`, {
             hint: `continue it with the old settings, pick another name, or delete ${folder}`,
@@ -294,6 +325,14 @@ async function configureServer(
     const turbo = join(serverDir, "config", "dhturbo-common.toml");
     await mkdir(dirname(turbo), { recursive: true });
     await writeFile(turbo, setTurboGenerator(await readText(turbo)));
+    const chunksmith = join(serverDir, "config", "chunksmith");
+    // With the task of an interrupted run it would ask for a confirmation; the chunks are skipped anyway.
+    await rm(join(chunksmith, "tasks"), { recursive: true, force: true });
+    await mkdir(chunksmith, { recursive: true });
+    await writeFile(
+        join(chunksmith, "config.json"),
+        `${JSON.stringify(CHUNKSMITH_CONFIG, null, 4)}\n`,
+    );
 }
 
 export async function unpackServer(zip: string, serverDir: string): Promise<void> {
@@ -392,6 +431,7 @@ class Server {
 
     /** Asks the server to save and quit, and kills it only when it does not. Ignores Ctrl+C. */
     async stop(): Promise<number> {
+        this.process.send("cs pause");
         this.process.send("dh pregen stop");
         this.process.send("stop");
         const deadline = this.clock.now() + STOP_MS;
@@ -426,6 +466,83 @@ async function configureDistantHorizons(server: Server, serverDir: string, clock
     }
 }
 
+function stalled(mod: string): BastionError {
+    return new BastionError(`${mod} made no progress for 10 minutes`, {
+        hint: "run the same command again to continue the world",
+        docs: `${DOCS}#pregen-stalled`,
+    });
+}
+
+/** One `cs start` for the square with the north-west chunk `corner`. Chunks that exist are skipped. */
+async function generatePart(server: Server, o: PartRun, corner: Pos, deps: Deps) {
+    const { clock } = deps;
+    const blocks = PART_CHUNKS * 8;
+    const [x, z] = corner.map((c) => c * 16 + blocks);
+    const from = server.lines.length;
+    server.process.send(`cs start ${o.dimension} square ${x} ${z} ${blocks}`);
+    await server.waitFor(/Task started in /, from, ANSWER_MS);
+    const ended = /Task (?:finished|stopped) for /;
+    let progress = "";
+    let changed = clock.now();
+    for (;;) {
+        const end = server.find(ended, from);
+        if (end?.startsWith("Task finished")) break;
+        if (end !== undefined) throw server.error("Chunksmith stopped before it was finished");
+        server.check();
+        const latest = server.lines.slice(from).findLast((l) => CHUNKSMITH_PROGRESS.test(l));
+        const now = clock.now();
+        if (latest !== undefined) {
+            const [, count, percent] = CHUNKSMITH_PROGRESS.exec(latest) as unknown as string[];
+            if (count !== progress) {
+                progress = count!;
+                changed = now;
+                if (now - o.reported >= REPORT_MS) {
+                    deps.log(`  part ${o.part} of ${o.parts}: ${percent}`);
+                    o.reported = now;
+                }
+            }
+        }
+        if (now - changed >= STALLED_MS) throw stalled("Chunksmith");
+        await clock.sleep(SECOND);
+    }
+    // Continuing early only costs speed, so this is not an error.
+    const deadline = clock.now() + DRAIN_MS;
+    while (server.find(/drain finished/, from) === undefined && clock.now() < deadline) {
+        server.check();
+        await clock.sleep(200);
+    }
+}
+
+type PartRun = { dimension: string; part: number; parts: number; reported: number };
+
+/**
+ * Generates an area in parts. Chunksmith 5.2.0 unloads almost nothing while a task runs, and gets up
+ * to ten times slower once a few thousand chunks are loaded. It does unload them after each task.
+ */
+async function generateChunks(
+    server: Server,
+    area: Area,
+    o: { radius: number; region: string },
+    deps: Deps,
+) {
+    const missing = await unfinishedChunks(o.region, area.chunks);
+    const parts = areaParts(area.x, area.z, o.radius).filter(([px, pz]) =>
+        missing.some(
+            ([x, z]) => x >= px && x < px + PART_CHUNKS && z >= pz && z < pz + PART_CHUNKS,
+        ),
+    );
+    const state: PartRun = {
+        dimension: area.dimension,
+        part: 0,
+        parts: parts.length,
+        reported: deps.clock.now(),
+    };
+    for (const corner of parts) {
+        state.part++;
+        await generatePart(server, state, corner, deps);
+    }
+}
+
 /** One `dh pregen start`, until Distant Horizons says it is complete. */
 async function pass(server: Server, command: string, deps: Deps): Promise<void> {
     const { clock } = deps;
@@ -453,14 +570,11 @@ async function pass(server: Server, command: string, deps: Deps): Promise<void> 
             }
         }
         if (now - changed >= STALLED_MS) {
-            throw new BastionError("Distant Horizons made no progress for 10 minutes", {
-                hint: "run the same command again to continue the world",
-                docs: `${DOCS}#pregen-stalled`,
-            });
+            throw stalled("Distant Horizons");
         }
         if (nudges < NUDGES && now - nudged >= NUDGE_MS) {
             nudges++;
-            deps.log("  no progress for a minute, restarting the pregeneration");
+            deps.log("  no progress for a minute, restarting Distant Horizons");
             const stopping = server.lines.length;
             server.process.send("dh pregen stop");
             const answer = /Pregen is (?:cancelled|complete)|Pregen is not running/;
@@ -513,27 +627,7 @@ export function centerOf(dimension: string, spawn: { x: number; z: number }) {
 
 type Area = { dimension: string; x: number; z: number; chunks: Pos[] };
 
-/** More missing chunks than this means nothing was generated, and loading them would hide that. */
-function loadable(missing: number, total: number): boolean {
-    return missing <= Math.max(256, total / 4);
-}
-
-async function loadChunks(server: Server, dimension: string, chunks: Pos[]): Promise<void> {
-    for (let i = 0; i < chunks.length; i += FORCELOAD_BATCH) {
-        const batch = chunks.slice(i, i + FORCELOAD_BATCH);
-        for (const action of ["add", "remove"]) {
-            for (const [x, z] of batch) {
-                server.process.send(
-                    `execute in ${dimension} run forceload ${action} ${x * 16} ${z * 16}`,
-                );
-            }
-            // Answered once the commands before it are done.
-            await server.command("list", ANSWERED);
-        }
-    }
-}
-
-/** Boots the server, lets Distant Horizons generate every dimension and stops it again. */
+/** Boots the server, generates every dimension with its distant terrain and stops it again. */
 export async function generate(
     o: { serverDir: string; world: string; record: Record_; memory: string },
     deps: Deps,
@@ -561,18 +655,23 @@ export async function generate(
             deps.log(
                 `Generating ${area.dimension}: ${area.chunks.length} chunks around ${area.x}, ${area.z}`,
             );
-            const command = `dh pregen start ${area.dimension} ${area.x} ${area.z} ${record.radius}`;
-            for (let i = 0; i < PASSES; i++) {
-                await pass(server, command, deps);
-                await deps.clock.sleep(SETTLE_MS);
-            }
+            await generateChunks(
+                server,
+                area,
+                { radius: record.radius, region: regionDir(world, area.dimension) },
+                deps,
+            );
+            await deps.clock.sleep(SETTLE_MS);
             await server.command("save-all flush", SAVED);
-            const left = await unfinishedChunks(regionDir(world, area.dimension), area.chunks);
-            if (left.length && loadable(left.length, area.chunks.length)) {
-                deps.log(`  ${left.length} chunks are not saved yet, loading them`);
-                await loadChunks(server, area.dimension, left);
-                await server.command("save-all flush", SAVED);
-            }
+            // Distant Horizons records chunks as they are generated, but misses some.
+            deps.log("  adding the distant terrain that is still missing");
+            await pass(
+                server,
+                `dh pregen start ${area.dimension} ${area.x} ${area.z} ${record.radius}`,
+                deps,
+            );
+            await deps.clock.sleep(SETTLE_MS);
+            await server.command("save-all flush", SAVED);
         }
     } catch (e) {
         if (server.code === undefined) {
@@ -598,7 +697,7 @@ async function verify(world: string, areas: Area[], deps: Deps): Promise<void> {
             throw new BastionError(
                 `${left.length} of ${area.chunks.length} chunks of ${area.dimension} are not finished (such as ${examples.join("; ")})`,
                 {
-                    hint: "run the same command again; if most are missing, delete the work folder first",
+                    hint: "run the same command again, which generates the missing chunks",
                     docs: `${DOCS}#pregen-incomplete`,
                 },
             );
@@ -679,6 +778,7 @@ export async function pregen(
         ? resumeRecord(old!, request, current, folder)
         : {
               ...current,
+              chunksmith: CHUNKSMITH.version,
               seed: request.seed ?? String(randomBytes(8).readBigInt64BE()),
               radius: request.radius ?? DEFAULT_RADIUS,
               dimensions: request.dimensions ?? [OVERWORLD],
@@ -714,6 +814,7 @@ export async function pregen(
             await unpackServer(serverpack, serverDir);
             deps.log(`Installing the NeoForge ${neoforge} server...`);
             await deps.installServer(serverDir, neoforge, signal);
+            await deps.installChunksmith(serverDir);
             record = { ...record, prepared: true };
             await writeRecord(recordFile, record);
         }
@@ -828,6 +929,23 @@ async function installNeoForge(serverDir: string, version: string, signal: Abort
     }
 }
 
+async function installChunksmith(serverDir: string) {
+    const { url, sha256, fileName, version } = CHUNKSMITH;
+    const docs = `${DOCS}#pregen-chunksmith-download`;
+    await mkdir(join(serverDir, "mods"), { recursive: true });
+    await downloadVerified({
+        url,
+        dest: join(serverDir, "mods", fileName),
+        sha256,
+        label: `Chunksmith ${version}`,
+        fileName,
+        retryHint: "check your network connection and run the same command again",
+        checksumHint: "run the same command again",
+        downloadDocs: docs,
+        checksumDocs: docs,
+    });
+}
+
 /** The `@…_args.txt` argument that NeoForge's own start script passes to Java. */
 export function launchArgument(script: string): string {
     const found = /@libraries\/\S+?(?:unix|win)_args\.txt/.exec(script)?.[0];
@@ -905,6 +1023,7 @@ if (import.meta.main) {
             freePort,
             exportServer: () => exportServer(root, id, dir),
             installServer: installNeoForge,
+            installChunksmith,
             startServer: (serverDir, _neoforge, memory) => {
                 const script = process.platform === "win32" ? "run.bat" : "run.sh";
                 const args = launchArgument(readFileSync(join(serverDir, script), "utf8"));
