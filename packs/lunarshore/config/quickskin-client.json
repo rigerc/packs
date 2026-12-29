@@ -1,5 +1,7 @@
 {
   "configVersion": 1,
+  "vanillaPreviewAnimations": false,
+  "showPreviewWithEssential": false,
   "showSkinPreviewOverlay": false,
   "overlayPosition": "BOTTOM_RIGHT",
   "previewScale": 30,
@@ -8,6 +10,7 @@
   "showTitleScreenPreview": false,
   "showPauseMenuPreview": true,
   "compactChangeSkinButton": false,
+  "hideChangeSkinButton": false,
   "hudOverlayRotation": 20.0,
   "sizeModelPreviewPercentageTitleScreen": 0,
   "sizeModelPreviewPercentageSkinMenu": 0,
@@ -35,16 +38,20 @@
   "skinSortMode": "ALPHABETICAL",
   "skinListRows": false,
   "menuBackgroundStyle": "vanilla_blur",
+  "immersiveMenu": true,
   "enablePlayerOwnSkinSystem": true,
-  "activeSkinHash": "",
+  "activeSkinHash": "sha256-4ff8176ebe2cdf92acd2f4ca24cf638d0a235ca5e2487b0314064352bee9d748",
   "activeCpmModelHash": "",
   "pendingCpmSkinModeReset": true,
   "activeModelType": "auto",
   "activeCapeHash": "",
-  "playerOwnSkinHash": "",
+  "activeElytraId": "",
+  "playerOwnSkinHash": "sha256-4ff8176ebe2cdf92acd2f4ca24cf638d0a235ca5e2487b0314064352bee9d748",
   "playerOwnSkinHidden": false,
-  "playerOwnSkinTexture": "",
-  "playerOwnSkinAccount": "",
+  "capesFollowSkins": true,
+  "sharedLibraryPreferencesMerged": true,
+  "playerOwnSkinTexture": "https://textures.minecraft.net/texture/15eb4468d197b8b21fcb7770ae66594378dd644114fd5d0c1c271147faf6591a",
+  "playerOwnSkinAccount": "5d13da27-4921-400e-afae-8f9dea768e4a:bsgb",
   "accountSkins": {
     "skins": {},
     "migrated": true
@@ -53,6 +60,10 @@
     "nicknames": {}
   },
   "accountHiddenArmor": {
-    "hidden": {}
+    "hidden": {},
+    "cosmetics": {}
+  },
+  "accountWardrobe": {
+    "accounts": {}
   }
 }

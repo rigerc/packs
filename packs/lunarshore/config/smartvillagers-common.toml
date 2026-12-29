@@ -384,7 +384,7 @@
 	#Optional preset applied automatically when set to BALANCED, VANILLA_PLUS, HARDCORE, or MODPACK_COMPAT. Keep CUSTOM to preserve manual edits.
 	#Allowed Values: CUSTOM, BALANCED, VANILLA_PLUS, HARDCORE, MODPACK_COMPAT
 	configPreset = "CUSTOM"
-	#Allow SmartVillagers to modify villager trade prices based on reputation (disable for full compatibility with overhaul economy mods)
+	#Allow Sovereign Villages to modify villager trade prices based on reputation (disable for full compatibility with overhaul economy mods)
 	enableTradePriceModification = true
 	#Allow villagers to temporarily mark rare/high-tier offers out-of-stock at low reputation
 	enableRareOfferLocking = true
@@ -394,9 +394,9 @@
 	# Default: 48
 	# Range: 8 ~ 256
 	maxClusterScanVillagers = 48
-	#List of VillagerProfession IDs (e.g. 'modid:custom_prof') ignored by SmartVillagers mechanics
+	#List of VillagerProfession IDs (e.g. 'modid:custom_prof') ignored by Sovereign Villages mechanics
 	ignoredProfessions = []
-	#List of entity type IDs (e.g. 'modid:custom_merchant') excluded from SmartVillagers hooks
+	#List of entity type IDs (e.g. 'modid:custom_merchant') excluded from Sovereign Villages hooks
 	ignoredEntityTypes = []
 	#List of dimension IDs (e.g. 'minecraft:the_end', 'twilightforest:twilight_forest') where village scanning and crises are disabled
 	ignoredDimensions = []
@@ -442,7 +442,7 @@
 [noticeBoard]
 	#Enable interactive Notice Board village quests and living village chronicle
 	enableNoticeBoard = true
-	#Relative Jigsaw weight of standalone Notice Boards inside village decor template pools (0 disables worldgen injection)
+	#Legacy Notice Board weight (positive enables placement after streets generate, even when missing civic fallback is off)
 	# Default: 4
 	# Range: 0 ~ 50
 	noticeBoardWorldgenWeight = 4
@@ -484,7 +484,7 @@
 	noticeBoardFailurePenalty = 6
 
 [villagerAi]
-	#Enable interval-throttled contextual villager AI behaviors near loaded players
+	#Enable staggered villager routines, traffic recovery and contextual reactions
 	enableSmartVillagerAi = true
 	#Interval in ticks per villager between contextual AI updates (80 = 4 seconds)
 	# Default: 80
@@ -496,6 +496,9 @@
 	enableAiCrisisShelterAndAvoidance = true
 	#Allow villagers near a player to react subtly to the player's latest memorable positive or negative trigger
 	enableAiTriggerMemoryReactions = true
+	#Offensive tactics for new wars. AUTO uses squad composition and enemy fortifications.
+	#Allowed Values: BALANCED, AUTO, ASSAULT, SHIELD_WALL, SKIRMISH
+	warTactic = "BALANCED"
 
 [worldgen]
 	#Dynamically increase Overworld village density by overriding minecraft:villages spacing and separation (disable to keep vanilla 34/8)
@@ -508,3 +511,7 @@
 	# Default: 7
 	# Range: 1 ~ 64
 	villageSeparationChunks = 7
+	#Percentage of new vanilla village starts allowed to grow larger. Zero disables expansion.
+	# Default: 20
+	# Range: 0 ~ 100
+	largeVillagePercent = 20

@@ -57,3 +57,13 @@
 	# Default: 250
 	# Range: 1 ~ 1000000
 	fuelPerBottle = 250
+
+[premadeFilm]
+	#Maximum compressed byte size of one datapack premade blueprint.
+	# Default: 16777216
+	# Range: 1024 ~ 268435456
+	maxBlueprintBytes = 16777216
+	#NBT heap accounting budget when decompressing a premade blueprint, independent of file size.
+	# Default: 268435456
+	# Range: 1024 ~ 1073741824
+	maxNbtBytes = 268435456

@@ -47,10 +47,14 @@
     "villager_profession": true,
     "mob_breeding": true,
     "entity_health.icons_per_line": 10,
+    "fluid_storage.potion_effects": "OFF",
     "total_enchantment_power": true,
     "potion_effects": true,
     "painting": true,
     "chiseled_bookshelf": true
+  },
+  "hostilenetworks": {
+    "io_port_mode": true
   },
   "jade_access": {
     "held_item": true,
@@ -79,6 +83,9 @@
   "create_mob_spawners": {
     "spawner_progress": true
   },
+  "create_aeronautics_throwable_rope_connector": {
+    "mounted_launcher": true
+  },
   "refinedcooking": {
     "kitchen_access_point": true,
     "kitchen_station": true
@@ -94,6 +101,19 @@
   },
   "coastersengineered": {
     "run": true
+  },
+  "enderio": {
+    "soul_bound": true
+  },
+  "embersquesting": {
+    "quest_block": true
+  },
+  "forgeweave": {
+    "drying_rack": true,
+    "smeltery_fluids": true,
+    "mining_level": true,
+    "casting_cooling": true,
+    "seared_caster": true
   },
   "supplementaries": {
     "hat_stand": true
