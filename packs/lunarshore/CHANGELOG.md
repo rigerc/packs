@@ -20,4 +20,5 @@ All notable changes to this modpack are documented here. The format follows [Kee
 - Move Streams Reflowing to the 3.0.0 beta, Sounds to 2.8.0, Forgeweave to 1.3.2 and Icy's Better Horses to 2.5.0. Icy's Better Horses now replaces vanilla donkeys, mules, skeleton horses and zombie horses, also in existing worlds.
 - Add Icy's Lib, which Icy's Better Horses now needs.
 - Spawn only one kind of each animal that two mods share: No Man's Land's deer, Naturalist's tortoise and snail, and Critters and Companions' dragonfly. No Man's Land's tortoise burrows no longer generate. Animals already in a world stay.
+- Load resources once instead of twice on the first launch. The default resource packs now come only from `config/defaultoptions/options.txt`, which already listed the same ones. Opening a world directly on the first launch no longer runs into the second load, where it hung.
 - Mark Sounds as client-only: version 2.8.0 stops a dedicated server.

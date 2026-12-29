@@ -515,6 +515,12 @@ Each checkout of the repository, main or Git worktree, has its own development i
 - Cause: `packs/<id>/saves/` has no such folder. Worlds are not in Git, so every worktree has its own.
 - Fix: use a name from the list in the message. If another checkout has the world, close the game there and run the copy command from the message.
 
+### First launch hangs in a world
+
+- Symptom: the first `task play PACK=<id> -- --world <folder>` of a checkout stays on the red Mojang screen with a full bar.
+- Cause: `defaultResourcePacks` in the pack's `config/defaultoptions-common.toml` is not empty. Default Options applies it once, after the game has loaded, and that reloads all resources while the world opens.
+- Fix: run `task pandora:stop PACK=<id>` and start again; it happens only once per checkout. To prevent it, set `defaultResourcePacks = []` and list the packs under `resourcePacks:` in `config/defaultoptions/options.txt` ([default options](guides/default-options.md#reduce)).
+
 ### Pandora start failed
 
 - Symptom: `PandoraLauncher stopped with exit code ...`.
