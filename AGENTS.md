@@ -38,7 +38,7 @@ Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pa
 
 1. Never edit `pakku-lock.json` by hand. Use `task mods:add`, `task mods:rm`, `task mods:update`, `task mods:link`.
 2. Use `task` commands, not raw `java -jar pakku.jar`, unless a doc says otherwise. Spawn processes from scripts through `run()` in `scripts/lib/exec.ts`.
-3. Before claiming a change is done, run `task check` and `task test`, and read the output. For each changed pack, run `task build PACK=<id>`. For mod or pack changes, also run `task server:smoke PACK=<id>`; ordinary pull-request CI does not run the server smoke test (manual CI dispatch does). `task fix` applies formatting (oxfmt formats Markdown too).
+3. Before claiming a change is done, run `task check` and `task test`, and read the output. For each changed pack, run `task build PACK=<id>`. For mod or pack changes, also run `task server:smoke PACK=<id>`; ordinary pull-request CI does not run the server smoke test; it runs on manual CI dispatch, mod-update PRs and releases. `task fix` applies formatting (oxfmt formats Markdown too).
 4. After adding or changing a mod, run `task doctor PACK=<id>` and fix any side mismatch in the pack's `pakku.json` (`docs/guides/wrong-mod-side.md`).
 5. Errors are `BastionError` with a message, a `hint` and a `docs` link to `docs/troubleshooting.md#<anchor>`. When you add an error, add a heading to `troubleshooting.md` whose text slugs to that anchor. `task check` fails otherwise.
 6. Never write secrets (Modrinth, CurseForge, playit tokens) into files or commands. They come from `.env`, `server/*.env` or GitHub secrets.
