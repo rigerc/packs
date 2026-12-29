@@ -18,6 +18,7 @@ All notable changes to this modpack are documented here. The format follows [Kee
 
 ### Changed
 
+- `task world:pregen` generates the chunks with Chunksmith, and Distant Horizons adds the distant terrain. Interrupted runs continue where they stopped. Neither the pack nor players need Chunksmith. Finish or delete unfinished worlds in `build/pregen/` before updating.
 - PandoraLauncher replaces Prism for development: `task setup:prism` and `task prism:sync` are removed. `task mods:add`, `mods:rm` and `mods:update` now download the jars.
 - ModernFix 5.29.2 (was 5.28.0), picked up while linking the mods.
 - The local server uses playit agent 1.2.0 (was 1.0.8): plain logs in `docker logs` and a clean `docker stop`. Dependabot now also opens PRs for the pinned Docker images in `server/compose.yaml`.

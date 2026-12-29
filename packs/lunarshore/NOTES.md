@@ -20,7 +20,7 @@ Imported from `lunarshore-0.1.0-modrinth.mrpack`, built by the `polymerium` proj
 - Mods are updated to the latest version on each platform, so they are newer than in the archive.
 - Forgematica is pinned (`update_strategy: NONE`) to 0.4.2 on Modrinth and 0.4.3 on CurseForge. Its 0.4.3 release on Modrinth lists the sources jar as the main file, and Pakku would ship that.
 - Polytone is left out. It is on the Distant Horizons [list of incompatible mods](https://gitlab.com/distant-horizons-team/distant-horizons/-/wikis/1-user-guide/1-frequently-asked-questions/4-mod-support/Mod-Support), and nothing in the pack needs it.
-- Chunky is left out. Distant Horizons warns that it can leave holes in distant terrain, and has its own pre-generation.
+- Chunky is left out. Distant Horizons warns that it can leave holes in distant terrain, and has its own pre-generation. `task world:pregen` uses Chunksmith, which comes from Chunky, but only in its work folder: Distant Horizons fills such holes there afterwards.
 - Distant Horizons SeedGen is left out. Version 0.9.1 does not work with Distant Horizons 3.4.1: it logs errors at startup, and the server never finishes shutting down.
 - Turbo for Distant Horizons is an addon that generates the distant terrain. It needs 1.7.1 or newer here, because 1.7.0 crashes on startup with C2ME. Pakku removes Distant Horizons along with it, so check for that when removing Turbo.
 - Warp Book comes from Modrinth only. CurseForge stopped at 3.5.0, and one version on both platforms keeps servers and clients compatible. Its licence (GPL-3.0) allows bundling it in the CurseForge export.

@@ -41,17 +41,25 @@ const DONE =
 const progress = (radius: string) =>
     `${DH}Generated radius: ${radius} / 32 chunks (58 cps, 5.5%), ETA: 1m 5s`;
 
+// Recorded on a NeoForge 21.1.268 server with Chunksmith 5.2.0.
+const CS_START = `${PREFIX}[Chunksmith] Task started in minecraft:overworld for the square region centered at -320, -192 with radius 256.`;
+const CS_DONE = `${PREFIX}[Chunksmith] Task finished for minecraft:overworld. Processed: 1089 chunks (100.00%), Total time: 0:00:17 -- 36 already generated (skipped), 1053 newly generated`;
+const CS_DRAINED =
+    "[29Dec2026 20:49:12.100] [Server thread/INFO] [Chunksmith/]: Chunksmith: drain finished (back to where the run started). 841 chunks resident, 3025 freed, 0 above where the run started, took 0s.";
+const csProgress = (count: number) =>
+    `${PREFIX}[Chunksmith] Task running for minecraft:overworld. Processed: ${count} chunks (11.20%), ETA: 0:01:28, Rate: 42.3 cps, Current: 17, 29 -- 23 already generated (skipped), 450 newly generated`;
+
 const RADIUS = 32;
 const SPAWN = { x: -96, z: 32 };
 
 type Behaviour = {
     turbo?: boolean;
-    /** What each `dh pregen start` does; the default generates everything and completes. */
+    /** What each `cs start` does; the default generates everything and finishes. */
+    onChunks?: (server: FakeServer) => void;
+    /** What each `dh pregen start` does; the default completes. */
     onStart?: (server: FakeServer, count: number) => void;
     /** Chunks never saved by pregeneration. */
     lost?: number;
-    /** Whether forceload saves them. */
-    loads?: boolean;
 };
 
 class FakeServer implements LineProcess {
@@ -112,7 +120,6 @@ class FakeServer implements LineProcess {
     }
 
     complete(): void {
-        this.generate();
         this.emit(progress("31.9"));
         this.emit(`${PREFIX}Pregen is complete`);
     }
@@ -124,23 +131,24 @@ class FakeServer implements LineProcess {
 
     private answer(line: string): void {
         const config = /^dh config generation\.(chunkMode|plan) (\S+)$/.exec(line);
-        const force = /^execute in \S+ run forceload add (-?\d+) (-?\d+)$/.exec(line);
         if (config) {
             const file = join(this.serverDir, "config", "DistantHorizons.toml");
             const key = config[1] === "plan" ? "generatorPlan" : "chunkGeneratorMode";
             const old = existsSync(file) ? readFileSync(file, "utf8") : "";
             writeFileSync(file, `${old}\t\t${key} = "${config[2]}"\n`);
-        } else if (force && this.behaviour.loads) {
-            // Written at the next save.
-            this.saved.set(`${+force[1]! / 16},${+force[2]! / 16}`, [
-                +force[1]! / 16,
-                +force[2]! / 16,
-            ]);
         } else if (line === "list") {
             this.emit(`${PREFIX}There are 0 of a max of 20 players online: `);
         } else if (line === "save-all flush") {
             this.save([]);
             this.emit(`${PREFIX}Saved the game`);
+        } else if (line.startsWith("cs start")) {
+            this.emit(CS_START);
+            if (this.behaviour.onChunks) this.behaviour.onChunks(this);
+            else {
+                this.generate();
+                this.emit(CS_DONE);
+                this.emit(CS_DRAINED);
+            }
         } else if (line.startsWith("dh pregen start")) {
             this.starts++;
             if (this.behaviour.onStart) this.behaviour.onStart(this, this.starts);
@@ -218,6 +226,7 @@ async function withPack(fn: (s: Setup) => Promise<void>): Promise<void> {
             freePort: async () => 40000,
             exportServer: async () => (exported++, zip),
             installServer: async () => {},
+            installChunksmith: async () => {},
             startServer: (serverDir) => {
                 const server = new FakeServer(serverDir, s.behaviour);
                 servers.push(server);
@@ -251,8 +260,16 @@ for (const turbo of [false, true]) {
             assert.ok(!existsSync(join(s.dir, "build", "pregen", "w")));
             assert.equal(readFileSync(join(s.dir, "pakku-lock.json"), "utf8"), lock);
             const sent = s.servers[0]!.sent;
-            assert.equal(sent.filter((l) => l.startsWith("dh pregen start")).length, 2);
-            assert.ok(sent.includes("dh pregen start minecraft:overworld -96 32 32"));
+            assert.deepEqual(
+                sent.filter((l) => /^(cs|dh pregen) start/.test(l)),
+                [
+                    "cs start minecraft:overworld square -320 -192 256",
+                    "cs start minecraft:overworld square 192 -192 256",
+                    "cs start minecraft:overworld square -320 320 256",
+                    "cs start minecraft:overworld square 192 320 256",
+                    "dh pregen start minecraft:overworld -96 32 32",
+                ],
+            );
             assert.equal(sent.at(-1), "stop");
         }));
 }
@@ -282,41 +299,50 @@ test("writes the server settings, keeping what the pack set", () =>
             workFile(s, "server", "config", "dhturbo-common.toml"),
             'threads = 2\ngenerator = "DISTANT_HORIZONS"\n',
         );
-    }));
-
-test("loads a few missing chunks once and then delivers", () =>
-    withPack(async (s) => {
-        s.behaviour = { lost: 20, loads: true };
-        await run(s);
-        const forced = s.servers[0]!.sent.filter((l) => l.includes("forceload add"));
-        assert.equal(forced.length, 20);
-        assert.ok(s.logs.some((l) => l.includes("20 chunks are not saved yet")));
+        const chunksmith = JSON.parse(workFile(s, "server", "config", "chunksmith", "config.json"));
+        assert.equal(chunksmith.lodEnabled, "off");
+        assert.equal(chunksmith.language, "en");
     }));
 
 for (const [what, lost] of [
     ["a few", 20],
-    ["all", 4112],
+    ["all", 4096],
 ] as const) {
     test(`complete with ${what} chunks still missing fails and keeps the work folder`, () =>
         withPack(async (s) => {
             s.behaviour = { lost };
-            await assert.rejects(run(s), new RegExp(`${lost} of 4112 chunks`));
+            await assert.rejects(run(s), new RegExp(`${lost} of 4096 chunks`));
             assert.ok(!existsSync(join(s.dir, "saves", "w")));
             assert.ok(existsSync(join(s.dir, "build", "pregen", "w", "pregen.json")));
-            const forced = s.servers[0]!.sent.filter((l) => l.includes("forceload add"));
-            assert.equal(forced.length, lost === 20 ? 20 : 0);
+            s.behaviour = {};
+            await run(s);
         }));
 }
 
 test("a server exit fails, and the same command continues the same world", () =>
     withPack(async (s) => {
-        s.behaviour.onStart = (server) => {
+        s.behaviour.onChunks = (server) => {
             server.generate(3000);
             server.die(1);
         };
         await assert.rejects(run(s), /server exited/);
+        const tasks = join(
+            s.dir,
+            "build",
+            "pregen",
+            "w",
+            "server",
+            "config",
+            "chunksmith",
+            "tasks",
+        );
+        mkdirSync(tasks);
+        s.deps.startServer = ((start) => (dir, neoforge, memory) => {
+            assert.ok(!existsSync(tasks), "a saved task makes Chunksmith ask for a confirmation");
+            return start(dir, neoforge, memory);
+        })(s.deps.startServer);
         const seed = JSON.parse(workFile(s, "pregen.json")).seed;
-        s.behaviour.onStart = undefined;
+        s.behaviour.onChunks = undefined;
         await pregen(s.dir, parseRequest(["w"]), s.deps, s.controller.signal);
         assert.equal(s.exports(), 1);
         assert.ok(s.logs.some((l) => l.startsWith("Continuing")));
@@ -337,23 +363,67 @@ test("options that differ from the unfinished world are named", () =>
             makeLock([{ slug: "distanthorizons" }, { slug: "jei" }]),
         );
         await assert.rejects(again(), /mods \(pakku-lock\.json changed\)/);
+        const record = join(s.dir, "build", "pregen", "w", "pregen.json");
+        writeFileSync(
+            record,
+            JSON.stringify({ ...JSON.parse(readFileSync(record, "utf8")), chunksmith: undefined }),
+        );
+        await assert.rejects(again(), /Chunksmith version \(none, now 5/);
     }));
 
-test("Ctrl+C stops the server with stop and the run can continue", () =>
+for (const phase of ["onChunks", "onStart"] as const) {
+    test(`Ctrl+C during ${phase} stops the server with stop and the run can continue`, () =>
+        withPack(async (s) => {
+            s.behaviour[phase] = (server: FakeServer) => {
+                server.generate(2000);
+                s.controller.abort();
+            };
+            await assert.rejects(run(s), Interrupted);
+            assert.deepEqual(s.servers[0]!.sent.slice(-3), ["cs pause", "dh pregen stop", "stop"]);
+            assert.ok(!existsSync(join(s.dir, "build", "pregen", "w", "pregen.pid")));
+            s.controller = new AbortController();
+            s.behaviour[phase] = undefined;
+            await run(s);
+        }));
+}
+
+test("only the parts with missing chunks are generated", () =>
     withPack(async (s) => {
-        s.behaviour.onStart = (server) => {
-            server.generate(2000);
-            s.controller.abort();
-        };
-        await assert.rejects(run(s), Interrupted);
-        assert.deepEqual(s.servers[0]!.sent.slice(-2), ["dh pregen stop", "stop"]);
-        assert.ok(!existsSync(join(s.dir, "build", "pregen", "w", "pregen.pid")));
-        s.controller = new AbortController();
-        s.behaviour.onStart = undefined;
+        // The last section of the spiral, so the missing chunks are in one corner.
+        s.behaviour = { lost: 16 };
+        await assert.rejects(run(s), /16 of 4096 chunks/);
+        s.behaviour = {};
         await run(s);
+        const sent = s.servers[1]!.sent.filter((l) => l.startsWith("cs start"));
+        assert.equal(sent.length, 1);
     }));
 
-test("restarts a frozen pregeneration and fails after ten minutes without progress", () =>
+test("a part is not followed by the next before its chunks are unloaded, or 30 seconds", () =>
+    withPack(async (s) => {
+        s.behaviour.onChunks = (server) => {
+            server.generate();
+            server.emit(CS_DONE);
+        };
+        await run(s);
+        assert.ok(s.deps.clock.now() >= 4 * 30_000);
+    }));
+
+test("Chunksmith without progress for ten minutes fails", () =>
+    withPack(async (s) => {
+        s.behaviour.onChunks = (server) => server.emit(csProgress(473));
+        await assert.rejects(run(s), /Chunksmith made no progress for 10 minutes/);
+        assert.equal(s.servers[0]!.sent.at(-1), "stop");
+        assert.ok(!s.servers[0]!.sent.some((l) => l.startsWith("dh pregen start")));
+    }));
+
+test("a stopped Chunksmith task is reported", () =>
+    withPack(async (s) => {
+        s.behaviour.onChunks = (server) =>
+            server.emit(`${PREFIX}[Chunksmith] Task stopped for minecraft:overworld.`);
+        await assert.rejects(run(s), /Chunksmith stopped before it was finished/);
+    }));
+
+test("restarts a frozen Distant Horizons and fails after ten minutes without progress", () =>
     withPack(async (s) => {
         s.behaviour.onStart = (server) => server.emit(progress("2"));
         await assert.rejects(run(s), /no progress for 10 minutes/);
@@ -368,7 +438,7 @@ test("a restarted pregeneration that then completes succeeds", () =>
             if (count > 1) server.complete();
         };
         await run(s);
-        assert.ok(s.logs.some((l) => l.includes("restarting the pregeneration")));
+        assert.ok(s.logs.some((l) => l.includes("restarting Distant Horizons")));
     }));
 
 test("a failed pregeneration is reported", () =>
