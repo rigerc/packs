@@ -806,6 +806,74 @@
             ]
         },
         {
+            "pakku_id": "V7sj8Z6K00Nt95UO",
+            "pakku_links": [
+                "ZAoGb8GZEvbddRll"
+            ],
+            "type": "MOD",
+            "side": "BOTH",
+            "slug": {
+                "curseforge": "asphodel-api",
+                "modrinth": "asphodel-api"
+            },
+            "name": {
+                "curseforge": "Asphodel API",
+                "modrinth": "Asphodel API"
+            },
+            "id": {
+                "curseforge": "1797432",
+                "modrinth": "ZLBHdIxU"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "asphodel_api-1.5.1-1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10660/135/asphodel_api-1.5.1-1.21.1-neoforge.jar",
+                    "id": "10660135",
+                    "parent_id": "1797432",
+                    "hashes": {
+                        "sha1": "4198fb7c005b62e5bc759d3aed43f520fbd429e6",
+                        "md5": "17faf8f850a173cc508ec8d8eee11b95"
+                    },
+                    "required_dependencies": [
+                        "667299"
+                    ],
+                    "size": 463604,
+                    "date_published": "2026-12-27T20:31:59.253Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "asphodel_api-1.5.1+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/ZLBHdIxU/versions/pXseeBWB/asphodel_api-1.5.1+1.21.1-neoforge.jar",
+                    "id": "pXseeBWB",
+                    "parent_id": "ZLBHdIxU",
+                    "hashes": {
+                        "sha512": "2bfa1f11c3d31a70cdcd20ffa7cf15fb25c1fa165b22befc5f6ccf385305ecebcee8daf1876a94c2b800cd6ec1008948b442c5498f177c970d88f31ca13913cd",
+                        "sha1": "4198fb7c005b62e5bc759d3aed43f520fbd429e6"
+                    },
+                    "required_dependencies": [
+                        "1eAoo2KR"
+                    ],
+                    "size": 463604,
+                    "date_published": "2026-12-27T20:31:44.818305Z"
+                }
+            ]
+        },
+        {
             "pakku_id": "Jd2GwJFUXCH4RyHy",
             "type": "MOD",
             "side": "BOTH",
@@ -863,85 +931,6 @@
                     "required_dependencies": [],
                     "size": 99944,
                     "date_published": "2026-05-09T08:07:38.102112Z"
-                }
-            ]
-        },
-        {
-            "pakku_id": "aY8ji6XYXLruSTAo",
-            "type": "MOD",
-            "side": "CLIENT",
-            "slug": {
-                "curseforge": "axonos-core"
-            },
-            "name": {
-                "curseforge": "AxonOS Core - UI Framework & Library"
-            },
-            "id": {
-                "curseforge": "1869432"
-            },
-            "files": [
-                {
-                    "type": "curseforge",
-                    "file_name": "axonos_core-neoforge-mc1.21.1-0.3.0.jar",
-                    "mc_versions": [
-                        "1.21.1"
-                    ],
-                    "loaders": [
-                        "neoforge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://edge.forgecdn.net/files/10581/87/axonos_core-neoforge-mc1.21.1-0.3.0.jar",
-                    "id": "10581087",
-                    "parent_id": "1869432",
-                    "hashes": {
-                        "sha1": "31ff0b6f135fdb51028438a32b00882376ede048",
-                        "md5": "2b9d2b9d7c06a60976204556d7c6c0ba"
-                    },
-                    "required_dependencies": [],
-                    "size": 153334,
-                    "date_published": "2026-12-24T16:12:21.320Z"
-                }
-            ]
-        },
-        {
-            "pakku_id": "RvmaRNTw3kcMOs0I",
-            "pakku_links": [
-                "aY8ji6XYXLruSTAo"
-            ],
-            "type": "MOD",
-            "side": "CLIENT",
-            "slug": {
-                "curseforge": "axonos-keybinds"
-            },
-            "name": {
-                "curseforge": "AxonOS Keybinds - Fix Key Conflicts & Default Keys"
-            },
-            "id": {
-                "curseforge": "1874275"
-            },
-            "files": [
-                {
-                    "type": "curseforge",
-                    "file_name": "axonos_keybinds-neoforge-mc1.21.1-0.3.0.jar",
-                    "mc_versions": [
-                        "1.21.1"
-                    ],
-                    "loaders": [
-                        "neoforge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://edge.forgecdn.net/files/10581/102/axonos_keybinds-neoforge-mc1.21.1-0.3.0.jar",
-                    "id": "10581102",
-                    "parent_id": "1874275",
-                    "hashes": {
-                        "sha1": "a3fa013a5572dd66e2356e57606c160bd2904439",
-                        "md5": "8666d299a5d54da98d3091c94bf4f13d"
-                    },
-                    "required_dependencies": [
-                        "1869432"
-                    ],
-                    "size": 113754,
-                    "date_published": "2026-12-24T16:13:02.523Z"
                 }
             ]
         },
@@ -12453,6 +12442,79 @@
             ]
         },
         {
+            "pakku_id": "K5kQiqDIWUtbHbNR",
+            "pakku_links": [
+                "iSiEwnV5a8oDCHnZ",
+                "U8D6U35MsmrQl63k"
+            ],
+            "type": "MOD",
+            "side": "BOTH",
+            "slug": {
+                "curseforge": "field-guide",
+                "modrinth": "field-guide"
+            },
+            "name": {
+                "curseforge": "Field Guide",
+                "modrinth": "Field Guide"
+            },
+            "id": {
+                "curseforge": "1470590",
+                "modrinth": "72RRCWM6"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "fieldguide-2.0.0-1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21",
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10694/829/fieldguide-2.0.0-1.21.1-neoforge.jar",
+                    "id": "10694829",
+                    "parent_id": "1470590",
+                    "hashes": {
+                        "sha1": "9bd0f66d9be456b17e6b3b644fc64a860da096b9",
+                        "md5": "552f6a913c6b261eae1f521a9b5d0a25"
+                    },
+                    "required_dependencies": [
+                        "1245453",
+                        "1101501"
+                    ],
+                    "size": 1349621,
+                    "date_published": "2026-12-29T01:14:57.477Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "fieldguide-2.0.0+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1",
+                        "1.21"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/72RRCWM6/versions/3MKFT2Va/fieldguide-2.0.0+1.21.1-neoforge.jar",
+                    "id": "3MKFT2Va",
+                    "parent_id": "72RRCWM6",
+                    "hashes": {
+                        "sha512": "b258105db15f806c40f555fbc51018b1639ca31ef856e1d316ed59dfd73796c6acc534b68da4c8cb33fce56412fe059121c7955c3abedd56d9dd86f851a62b31",
+                        "sha1": "9bd0f66d9be456b17e6b3b644fc64a860da096b9"
+                    },
+                    "required_dependencies": [
+                        "UaizcMKP",
+                        "PKoLkD98"
+                    ],
+                    "size": 1349621,
+                    "date_published": "2026-12-29T01:14:57.900423Z"
+                }
+            ]
+        },
+        {
             "pakku_id": "iLhCa8eaXj1Gmpcg",
             "type": "MOD",
             "side": "BOTH",
@@ -13549,6 +13611,143 @@
             ]
         },
         {
+            "pakku_id": "07JB2lttymG6apvg",
+            "pakku_links": [
+                "kRFkee1nI7AmlI2l"
+            ],
+            "type": "MOD",
+            "side": "CLIENT",
+            "slug": {
+                "curseforge": "immersive-controls",
+                "modrinth": "immersive-controls"
+            },
+            "name": {
+                "curseforge": "Immersive Controls",
+                "modrinth": "Immersive Controls"
+            },
+            "id": {
+                "curseforge": "1899155",
+                "modrinth": "94iseguQ"
+            },
+            "redistributable": false,
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "immersivecontrols-1.0.0-1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/1056/5408/immersivecontrols-1.0.0-1.21.1-neoforge.jar",
+                    "id": "10565408",
+                    "parent_id": "1899155",
+                    "hashes": {
+                        "sha1": "fb4ea797c88959c0e84ec6740c8b5390ba7ff23b",
+                        "md5": "c2738cb98d16f7bbb5c5ca3230e6b000"
+                    },
+                    "required_dependencies": [
+                        "1104882"
+                    ],
+                    "size": 134065,
+                    "date_published": "2026-12-24T02:21:38.273Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "immersivecontrols-1.0.0+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/94iseguQ/versions/hcbWmIdi/immersivecontrols-1.0.0+1.21.1-neoforge.jar",
+                    "id": "hcbWmIdi",
+                    "parent_id": "94iseguQ",
+                    "hashes": {
+                        "sha512": "1ad82663650887778cf3e2be7d6571157a600149e1385edbf94b85c00a093fcef46687e4cecad3faac0cfd5f8409d2e4079d4728be563d3a66fd9327049d12f2",
+                        "sha1": "fb4ea797c88959c0e84ec6740c8b5390ba7ff23b"
+                    },
+                    "required_dependencies": [
+                        "vBbPDuOs"
+                    ],
+                    "size": 134065,
+                    "date_published": "2026-12-24T02:21:36.969567Z"
+                }
+            ]
+        },
+        {
+            "pakku_id": "iSiEwnV5a8oDCHnZ",
+            "pakku_links": [
+                "V7sj8Z6K00Nt95UO"
+            ],
+            "type": "MOD",
+            "side": "CLIENT",
+            "slug": {
+                "curseforge": "immersive-overlays",
+                "modrinth": "immersive-overlays"
+            },
+            "name": {
+                "curseforge": "Immersive Overlays",
+                "modrinth": "Immersive Overlays"
+            },
+            "id": {
+                "curseforge": "1245453",
+                "modrinth": "PKoLkD98"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "immersiveoverlays-1.8.10-1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10531/921/immersiveoverlays-1.8.10-1.21.1-neoforge.jar",
+                    "id": "10531921",
+                    "parent_id": "1245453",
+                    "hashes": {
+                        "sha1": "2fab0bfbfea9f303c9bcc7d4d326a70b4dfce58e",
+                        "md5": "b1dce5e387e59551262a30aff99ebefa"
+                    },
+                    "required_dependencies": [
+                        "1797432"
+                    ],
+                    "size": 606415,
+                    "date_published": "2026-12-22T18:38:51.307Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "immersiveoverlays-1.8.10+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/PKoLkD98/versions/qKd1wgzm/immersiveoverlays-1.8.10+1.21.1-neoforge.jar",
+                    "id": "qKd1wgzm",
+                    "parent_id": "PKoLkD98",
+                    "hashes": {
+                        "sha512": "07a9964352ecba81cee96c1b2a960fb8b918f5517c942b255d93af0a866ef2d3c731e69674b73ffa2a403081b79e05b36f13be0ab4bdb6dd8a1005fcf3037ced",
+                        "sha1": "2fab0bfbfea9f303c9bcc7d4d326a70b4dfce58e"
+                    },
+                    "required_dependencies": [
+                        "ZLBHdIxU"
+                    ],
+                    "size": 606415,
+                    "date_published": "2026-12-22T18:38:50.981734Z"
+                }
+            ]
+        },
+        {
             "pakku_id": "ZEdw55j3tFPGpAvw",
             "pakku_links": [
                 "ADqXNuh4fSg1gBcN"
@@ -14082,6 +14281,67 @@
                     ],
                     "size": 2540723,
                     "date_published": "2026-06-13T15:57:14.116693Z"
+                }
+            ]
+        },
+        {
+            "pakku_id": "U8D6U35MsmrQl63k",
+            "type": "MOD",
+            "side": "CLIENT",
+            "slug": {
+                "curseforge": "item-descriptions",
+                "modrinth": "item-descriptions"
+            },
+            "name": {
+                "curseforge": "Item Descriptions",
+                "modrinth": "Item Descriptions"
+            },
+            "id": {
+                "curseforge": "1101501",
+                "modrinth": "UaizcMKP"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "item_descriptions-2.8.0+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/8228/839/item_descriptions-2.8.0+1.21.1-neoforge.jar",
+                    "id": "8228839",
+                    "parent_id": "1101501",
+                    "hashes": {
+                        "sha1": "fd8df1a7398539d66ecbcf406d22b8408d2d4808",
+                        "md5": "724ea4a913aba36a72ac17a862566d9a"
+                    },
+                    "required_dependencies": [],
+                    "size": 579297,
+                    "date_published": "2026-06-10T22:28:44.023Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "item_descriptions-2.8.0+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/UaizcMKP/versions/OrkSfQ0u/item_descriptions-2.8.0+1.21.1-neoforge.jar",
+                    "id": "OrkSfQ0u",
+                    "parent_id": "UaizcMKP",
+                    "hashes": {
+                        "sha512": "395b5b1fdde9b0c2b02322118aae01f901dca624014db64c093e7d6fcada351a73d8c5039af202db3baf3e334a7d997991dad5acede8f30c26c8533aa68461b9",
+                        "sha1": "fd8df1a7398539d66ecbcf406d22b8408d2d4808"
+                    },
+                    "required_dependencies": [],
+                    "size": 579297,
+                    "date_published": "2026-06-10T22:28:45.798658Z"
                 }
             ]
         },
@@ -18615,6 +18875,74 @@
             ]
         },
         {
+            "pakku_id": "tQVy93WQYu4y915o",
+            "pakku_links": [
+                "K5kQiqDIWUtbHbNR"
+            ],
+            "type": "MOD",
+            "side": "BOTH",
+            "slug": {
+                "curseforge": "recipes-structures-field-guide-addon",
+                "modrinth": "field-guide-recipes-structures"
+            },
+            "name": {
+                "curseforge": "Recipes & Structures [Field Guide Addon]",
+                "modrinth": "Recipes & Structures [Field Guide Addon]"
+            },
+            "id": {
+                "curseforge": "1794591",
+                "modrinth": "17BMg2by"
+            },
+            "files": [
+                {
+                    "type": "curseforge",
+                    "file_name": "recipes-n-structures-1.21.1-neoforge-0.13.12.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://edge.forgecdn.net/files/10707/222/recipes-n-structures-1.21.1-neoforge-0.13.12.jar",
+                    "id": "10707222",
+                    "parent_id": "1794591",
+                    "hashes": {
+                        "sha1": "ae6f61b9ee1f91169f902941514eb8106ae4ff34",
+                        "md5": "355e5f078b21bd32587748d833e7b00f"
+                    },
+                    "required_dependencies": [
+                        "1470590"
+                    ],
+                    "size": 1677733,
+                    "date_published": "2026-12-29T13:03:58.323Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "recipes-n-structures-1.21.1-neoforge-0.13.12.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/17BMg2by/versions/51hcGRHF/recipes-n-structures-1.21.1-neoforge-0.13.12.jar",
+                    "id": "51hcGRHF",
+                    "parent_id": "17BMg2by",
+                    "hashes": {
+                        "sha512": "7f038b38806159c47c7c8ff3fe22234d59d99144913227566fc1bc8be2ab255bd19530f207396463880920fa6a86da2072168322aba0d7e7481e676fb4dd1ed3",
+                        "sha1": "ae6f61b9ee1f91169f902941514eb8106ae4ff34"
+                    },
+                    "required_dependencies": [
+                        "72RRCWM6"
+                    ],
+                    "size": 1677733,
+                    "date_published": "2026-12-29T13:03:58.546566Z"
+                }
+            ]
+        },
+        {
             "pakku_id": "TAzqmweWzaWL3V7a",
             "type": "MOD",
             "side": "BOTH",
@@ -22949,76 +23277,6 @@
                     ],
                     "size": 173358,
                     "date_published": "2026-12-17T17:01:45.137Z"
-                }
-            ]
-        },
-        {
-            "pakku_id": "ZqjFUPArk1rtCu9v",
-            "pakku_links": [
-                "s6wa2vFY6ecGwKAF"
-            ],
-            "type": "MOD",
-            "side": "CLIENT",
-            "slug": {
-                "curseforge": "travelers-titles-neoforge",
-                "modrinth": "travelers-titles"
-            },
-            "name": {
-                "curseforge": "Traveler's Titles (NeoForge) [1.20.4 - 1.21.1 ONLY]",
-                "modrinth": "Traveler's Titles"
-            },
-            "id": {
-                "curseforge": "1015155",
-                "modrinth": "JtifUr64"
-            },
-            "files": [
-                {
-                    "type": "curseforge",
-                    "file_name": "TravelersTitles-1.21.1-NeoForge-5.1.3.jar",
-                    "mc_versions": [
-                        "1.21",
-                        "1.21.1"
-                    ],
-                    "loaders": [
-                        "neoforge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://edge.forgecdn.net/files/6294/123/TravelersTitles-1.21.1-NeoForge-5.1.3.jar",
-                    "id": "6294123",
-                    "parent_id": "1015155",
-                    "hashes": {
-                        "sha1": "166cba4d367c6dd103d1d5dcab7a31174bec799e",
-                        "md5": "3de1311143641ac65cb2664ff8120329"
-                    },
-                    "required_dependencies": [
-                        "1015100"
-                    ],
-                    "size": 235345,
-                    "date_published": "2025-03-11T23:30:18.607Z"
-                },
-                {
-                    "type": "modrinth",
-                    "file_name": "TravelersTitles-1.21.1-NeoForge-5.1.3.jar",
-                    "mc_versions": [
-                        "1.21",
-                        "1.21.1"
-                    ],
-                    "loaders": [
-                        "neoforge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://cdn.modrinth.com/data/JtifUr64/versions/2y01mBUy/TravelersTitles-1.21.1-NeoForge-5.1.3.jar",
-                    "id": "2y01mBUy",
-                    "parent_id": "JtifUr64",
-                    "hashes": {
-                        "sha512": "eed7ed02277e32f374da0999bbb24410c04543ca39e6e349ca9e441c468e218cf0cad59173f8b98c3f45140b24552efa3672ff48feb311ec01b19ab2f02b2e64",
-                        "sha1": "166cba4d367c6dd103d1d5dcab7a31174bec799e"
-                    },
-                    "required_dependencies": [
-                        "Ua7DFN59"
-                    ],
-                    "size": 235345,
-                    "date_published": "2025-03-11T23:30:37.610149Z"
                 }
             ]
         },

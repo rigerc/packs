@@ -21,3 +21,6 @@ All notable changes to this modpack are documented here. The format follows [Kee
 - Add Icy's Lib, which Icy's Better Horses now needs.
 - Spawn only one kind of each animal that two mods share: No Man's Land's deer, Naturalist's tortoise and snail, and Critters and Companions' dragonfly. No Man's Land's tortoise burrows no longer generate. Animals already in a world stay.
 - Mark Sounds as client-only: version 2.8.0 stops a dedicated server.
+- Replace AxonOS Keybinds and AxonOS Core with Immersive Controls (client-only; its library TxniLib was already in the pack). Controlling's key bindings screen is the default again.
+- Remove Traveler's Titles.
+- Add Field Guide and its Recipes & Structures addon, an in-game guide with recipe and structure tabs. Its libraries Asphodel API, Immersive Overlays and Item Descriptions come with it.
