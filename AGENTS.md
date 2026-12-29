@@ -38,7 +38,7 @@ Pack tasks act on `PACK=<id>`, else the pack folder you are in, else the only pa
 
 1. Never edit `pakku-lock.json` by hand. Use `task mods:add`, `task mods:rm`, `task mods:update`, `task mods:link`.
 2. Use `task` commands, not raw `java -jar pakku.jar`, unless a doc says otherwise. Spawn processes from scripts through `run()` in `scripts/lib/exec.ts`.
-3. Before claiming a change is done, run `task check`, `task test` and `task build PACK=<id>` for each changed pack, and read the output. `task fix` applies formatting (oxfmt formats Markdown too).
+3. Before claiming a change is done, run `task check` and `task test`, and read the output. For each changed pack, run `task build PACK=<id>`. For mod or pack changes, also run `task server:smoke PACK=<id>`; ordinary pull-request CI does not run the server smoke test (manual CI dispatch does). `task fix` applies formatting (oxfmt formats Markdown too).
 4. After adding or changing a mod, run `task doctor PACK=<id>` and fix any side mismatch in the pack's `pakku.json` (`docs/guides/wrong-mod-side.md`).
 5. Errors are `BastionError` with a message, a `hint` and a `docs` link to `docs/troubleshooting.md#<anchor>`. When you add an error, add a heading to `troubleshooting.md` whose text slugs to that anchor. `task check` fails otherwise.
 6. Never write secrets (Modrinth, CurseForge, playit tokens) into files or commands. They come from `.env`, `server/*.env` or GitHub secrets.
@@ -62,8 +62,9 @@ The `moddex` MCP server (`.mcp.json`) and `task mods:info` read https://moddex.g
 - `README.md`: what it is, 5-minute start, credits.
 - `docs/getting-started.md`, `docs/concepts.md`, `docs/players.md`
 - `docs/troubleshooting.md`: symptom, cause, fix; every script error links here.
-- `docs/guides/`: one task per page (choosing a mod, wrong mod side, CF-only mods, server, releases, KubeJS, performance, playing from a worktree, EMI, default options, pack pages).
-- `docs/reference/`: `tasks.md`, `workflows.md`, `configuration.md`, `pakku.md`.
+- `docs/guides/`: task-oriented guides. Keep the index in `README.md` and this file synchronized with the actual directory. Current guides: `choosing-a-mod.md`, `default-options.md`, `enable-curseforge.md`, `first-modrinth-release.md`, `kubejs-recipes-and-optional-compat.md`, `local-server-docker.md`, `lockfile-merge-conflict.md`, `mod-not-on-modrinth.md`, `pack-site.md`, `performance-low-end.md`, `play-from-a-worktree.md`, `pregenerate-world.md`, `quests-odyssey.md`, `server-rejects-connection.md`, `switching-to-emi.md`, `wrong-mod-side.md`.
+- `docs/reference/`: `tasks.md`, `workflows.md`, `configuration.md`, `pakku.md`. Treat `Taskfile.yml` and the workflow files as the source of truth; `task check` validates documented task names and relative Markdown links.
+- Pages under `docs/guides/`, plus `getting-started.md`, `concepts.md` and `players.md`, must start with `Use this when` and include a `Verify it worked` section. Keep troubleshooting anchors literal so the docs checker can validate them.
 - **Pakku is not in Context7.** Use `docs/reference/pakku.md` (condensed) or https://juraj-hrivnak.github.io/Pakku/.
 - `docs/superpowers/` holds design history and is not copied into packs.
 
