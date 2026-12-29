@@ -46,6 +46,12 @@
         },
         "malisisdoorsreborn": {
             "update_strategy": "NONE"
+        },
+        "distanthorizons": {
+            "side": "CLIENT"
+        },
+        "turbo-for-distant-horizons": {
+            "side": "CLIENT"
         }
     },
     "export_server_side_projects_to_client": true,

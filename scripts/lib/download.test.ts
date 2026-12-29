@@ -19,7 +19,7 @@ beforeEach(() => {
     opts = {
         url: "https://example.test/x.jar",
         dest: join(dir, "x.jar"),
-        sha256: sha,
+        checksum: { algorithm: "sha256", value: sha },
         label: "Thing",
         fileName: "x.jar",
         retryHint: "retry",
@@ -50,14 +50,30 @@ test("present when the hash already matches; replaces a mismatched file", async 
 });
 
 test("checksum mismatch throws with the checksum docs and leaves no files", async () => {
-    await assert.rejects(downloadVerified({ ...opts, sha256: "0".repeat(64) }), (e) => {
-        assert.ok(e instanceof BastionError);
-        assert.match(e.message, /x\.jar checksum mismatch/);
-        assert.equal(e.docs, "docs/troubleshooting.md#b");
-        return true;
-    });
+    await assert.rejects(
+        downloadVerified({ ...opts, checksum: { algorithm: "sha256", value: "0".repeat(64) } }),
+        (e) => {
+            assert.ok(e instanceof BastionError);
+            assert.match(e.message, /x\.jar checksum mismatch/);
+            assert.equal(e.docs, "docs/troubleshooting.md#b");
+            return true;
+        },
+    );
     assert.equal(existsSync(opts.dest), false);
     assert.equal(existsSync(opts.dest + ".part"), false);
+});
+
+test("verifies SHA-512 checksums", async () => {
+    const sha512 = createHash("sha512").update(bytes).digest("hex");
+    assert.equal(
+        await downloadVerified({ ...opts, checksum: { algorithm: "sha512", value: sha512 } }),
+        "downloaded",
+    );
+    writeFileSync(opts.dest, "stale");
+    assert.equal(
+        await downloadVerified({ ...opts, checksum: { algorithm: "sha512", value: sha512 } }),
+        "downloaded",
+    );
 });
 
 test("HTTP errors use the download docs", async () => {

@@ -1,0 +1,8 @@
+{
+    "lodEnabled": true,
+    "serverRendererWarning": true,
+    "autoPauseOnOverload": true,
+    "lodFromExploredChunks": true,
+    "lodBackgroundSend": true,
+    "pregenSettle": true
+}

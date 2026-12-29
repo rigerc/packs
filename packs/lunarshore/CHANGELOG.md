@@ -14,9 +14,11 @@ All notable changes to this modpack are documented here. The format follows [Kee
 - Add Vanilla Backport and its library, Platform: mobs, biomes and blocks from newer Minecraft versions, such as the Pale Garden, Happy Ghast and Copper Golem. Its wild zombie horses are off, because Icy's Better Horses already spawns them.
 - Add Argentum, which is meant to shorten the startup of the game and the server. It keeps a cache in `.argentum/`, which is safe to delete.
 - Add Chunksmith, the chunk pregenerator that `task world:pregen` uses, to the pack.
+- Set Chunksmith client defaults: world-enter pregen off (the pack's worlds are pregenerated with `task world:pregen`), 4 GB client LOD disk cap, and re-injection only when asked. Dedicated servers enable Chunksmith's LOD store and keep the live-server throttling defaults.
 
 ### Changed
 
+- Mark Distant Horizons and Turbo for Distant Horizons as client-only so dedicated servers do not run the renderer. `task world:pregen` generates chunks without Distant Horizons when it is client-only; pass `--dh` to install the pack's Distant Horizons jar into its work server and generate distant terrain.
 - Update 39 mods, among them ModernFix, ImmediatelyFast, Refined Storage, the Sophisticated mods, Supplementaries, Oritech, Naturalist and Extra Gauges with the Deployer API it needs.
 - Move Streams Reflowing to the 3.0.0 beta, Sounds to 2.8.0, Forgeweave to 1.3.2 and Icy's Better Horses to 2.5.0. Icy's Better Horses now replaces vanilla donkeys, mules, skeleton horses and zombie horses, also in existing worlds.
 - Add Icy's Lib, which Icy's Better Horses now needs.
