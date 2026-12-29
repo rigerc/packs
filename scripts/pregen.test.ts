@@ -27,6 +27,7 @@ import {
     setProperties,
     setTurboGenerator,
     type Deps,
+    type DistantHorizonsDownload,
 } from "./pregen.ts";
 
 // Recorded on a NeoForge 21.1.264 server with Distant Horizons 3.5.0 and DHTurbo 1.7.2.
@@ -166,12 +167,13 @@ type Setup = {
     deps: Deps;
     servers: FakeServer[];
     logs: string[];
+    installs: { serverDir: string; download: DistantHorizonsDownload }[];
     exports: () => number;
     behaviour: Behaviour;
     controller: AbortController;
 };
 
-function makeLock(mods: { slug: string; side?: string }[]): string {
+function makeLock(mods: { slug: string; side?: string; files?: object[] }[]): string {
     return JSON.stringify({
         target: "modrinth",
         mc_versions: ["1.21.1"],
@@ -183,7 +185,15 @@ function makeLock(mods: { slug: string; side?: string }[]): string {
             slug: { modrinth: m.slug },
             name: {},
             id: {},
-            files: [],
+            files: m.files ?? [
+                {
+                    type: "modrinth",
+                    file_name: `${m.slug}.jar`,
+                    id: `${m.slug}-file`,
+                    url: `https://example.test/${m.slug}.jar`,
+                    hashes: { sha512: "a".repeat(128) },
+                },
+            ],
         })),
     });
 }
@@ -204,12 +214,14 @@ async function withPack(fn: (s: Setup) => Promise<void>): Promise<void> {
     );
     const servers: FakeServer[] = [];
     const logs: string[] = [];
+    const installs: { serverDir: string; download: DistantHorizonsDownload }[] = [];
     let time = 0;
     let exported = 0;
     const s: Setup = {
         dir,
         servers,
         logs,
+        installs,
         behaviour: {},
         exports: () => exported,
         controller: new AbortController(),
@@ -227,6 +239,9 @@ async function withPack(fn: (s: Setup) => Promise<void>): Promise<void> {
             exportServer: async () => (exported++, zip),
             installServer: async () => {},
             installChunksmith: async () => {},
+            installDistantHorizons: async (serverDir, download) => {
+                installs.push({ serverDir, download });
+            },
             startServer: (serverDir) => {
                 const server = new FakeServer(serverDir, s.behaviour);
                 servers.push(server);
@@ -259,6 +274,7 @@ for (const turbo of [false, true]) {
             assert.ok(existsSync(join(s.dir, "build", "worlds", "w.zip")));
             assert.ok(!existsSync(join(s.dir, "build", "pregen", "w")));
             assert.equal(readFileSync(join(s.dir, "pakku-lock.json"), "utf8"), lock);
+            assert.equal(s.installs.length, 0);
             const sent = s.servers[0]!.sent;
             assert.deepEqual(
                 sent.filter((l) => /^(cs|dh pregen) start/.test(l)),
@@ -475,13 +491,29 @@ test("refuses a zip that would pass 4 GB before generating", () =>
         assert.equal(s.exports(), 0);
     }));
 
-test("needs Distant Horizons on the server side", () =>
+test("treats Distant Horizons as optional for the work server", () =>
     withPack(async (s) => {
         const lock = join(s.dir, "pakku-lock.json");
-        for (const mods of [[{ slug: "jei" }], [{ slug: "distanthorizons", side: "CLIENT" }]]) {
-            writeFileSync(lock, makeLock(mods));
-            assert.throws(() => assertDistantHorizons(s.dir), /no Distant Horizons/);
-        }
+        writeFileSync(lock, makeLock([{ slug: "jei" }]));
+        assert.deepEqual(assertDistantHorizons(s.dir), { use: false, available: false });
+        assert.throws(() => assertDistantHorizons(s.dir, true), /no Distant Horizons/);
+        writeFileSync(lock, makeLock([{ slug: "distanthorizons", side: "BOTH" }]));
+        assert.deepEqual(assertDistantHorizons(s.dir), { use: true, install: false });
+        assert.deepEqual(assertDistantHorizons(s.dir, true), { use: true, install: false });
+        writeFileSync(lock, makeLock([{ slug: "distanthorizons", side: "CLIENT" }]));
+        assert.deepEqual(assertDistantHorizons(s.dir), { use: false, available: true });
+        assert.deepEqual(assertDistantHorizons(s.dir, true), {
+            use: true,
+            install: true,
+            download: {
+                url: "https://example.test/distanthorizons.jar",
+                fileName: "distanthorizons.jar",
+                checksum: { algorithm: "sha512", value: "a".repeat(128) },
+            },
+        });
+        writeFileSync(lock, makeLock([{ slug: "distanthorizons", side: "CLIENT", files: [] }]));
+        assert.deepEqual(assertDistantHorizons(s.dir), { use: false, available: true });
+        assert.throws(() => assertDistantHorizons(s.dir, true), /no downloadable file/);
         writeFileSync(lock, makeLock([{ slug: "distant-horizons", side: "CLIENT" }]));
         writeFileSync(
             join(s.dir, "pakku.json"),
@@ -491,7 +523,64 @@ test("needs Distant Horizons on the server side", () =>
                 projects: { "distant-horizons": { side: "BOTH" } },
             }),
         );
-        assertDistantHorizons(s.dir);
+        assert.deepEqual(assertDistantHorizons(s.dir), { use: true, install: false });
+        writeFileSync(
+            join(s.dir, "pakku.json"),
+            JSON.stringify({
+                name: "p",
+                version: "1",
+                projects: { "distant-horizons": { export: false } },
+            }),
+        );
+        assert.deepEqual(assertDistantHorizons(s.dir), { use: false, available: false });
+        assert.throws(() => assertDistantHorizons(s.dir, true), /no Distant Horizons/);
+    }));
+
+test("generates chunks without Distant Horizons", () =>
+    withPack(async (s) => {
+        writeFileSync(join(s.dir, "pakku-lock.json"), makeLock([{ slug: "jei" }]));
+        await run(s);
+        assert.equal(s.installs.length, 0);
+        const sent = s.servers[0]!.sent;
+        assert.ok(sent.some((l) => l.startsWith("cs start")));
+        assert.ok(!sent.some((l) => l.startsWith("dh ")));
+        assert.deepEqual(sent.slice(-2), ["cs pause", "stop"]);
+    }));
+
+test("leaves a client-only Distant Horizons off the work server unless --dh is given", () =>
+    withPack(async (s) => {
+        writeFileSync(
+            join(s.dir, "pakku-lock.json"),
+            makeLock([{ slug: "distanthorizons", side: "CLIENT" }]),
+        );
+        await run(s);
+        assert.equal(s.installs.length, 0);
+        const sent = s.servers[0]!.sent;
+        assert.ok(sent.some((l) => l.startsWith("cs start")));
+        assert.ok(!sent.some((l) => l.startsWith("dh ")));
+        assert.ok(s.logs.some((l) => l.includes("pass --dh")));
+    }));
+
+test("installs a client-only Distant Horizons into the work server with --dh", () =>
+    withPack(async (s) => {
+        writeFileSync(
+            join(s.dir, "pakku-lock.json"),
+            makeLock([{ slug: "distanthorizons", side: "CLIENT" }]),
+        );
+        await run(s, "--dh");
+        assert.deepEqual(s.installs, [
+            {
+                serverDir: join(s.dir, "build", "pregen", "w", "server"),
+                download: {
+                    url: "https://example.test/distanthorizons.jar",
+                    fileName: "distanthorizons.jar",
+                    checksum: { algorithm: "sha512", value: "a".repeat(128) },
+                },
+            },
+        ]);
+        assert.ok(
+            s.servers[0]!.sent.some((l) => l.startsWith("dh pregen start minecraft:overworld")),
+        );
     }));
 
 test("parseRequest validates the name and options", () => {
@@ -509,7 +598,9 @@ test("parseRequest validates the name and options", () => {
         dimensions: ["minecraft:the_end", "a:b"],
         zip: false,
         memory: "4G",
+        dh: false,
     });
+    assert.equal(parseRequest(["w", "--dh"]).dh, true);
 });
 
 test("dimension folders and centers", () => {

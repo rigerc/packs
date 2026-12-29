@@ -44,6 +44,7 @@ Imported from `lunarshore-0.1.0-modrinth.mrpack`, built by the `polymerium` proj
 - Moog's Mineshafts Reimagined is left out, because YUNG's Better Mineshafts is there. Each replaces the vanilla mineshafts without regard to the other, so both kinds would generate and run into each other. Moog's Structure Lib has to stay: the End and Nether structures need it, but Pakku removes it along with a mod that uses it.
 - Improved Inventory Tabs stands in for two others: Inventory Tabs Next has no version for Minecraft 1.21.1, and the original Inventory Tabs is a Fabric mod there, although it is listed for NeoForge, so it needs Sinytra Connector. It is client-only, so the platforms can have different versions (1.5.0 on CurseForge, 1.4.1 on Modrinth). The client test uses the Modrinth one.
 - Controlify is client-only. Version 3.0.1 loads a client class on a dedicated server and stops it.
+- Distant Horizons and Turbo for Distant Horizons are client-only (`side: CLIENT`). Dedicated servers should not run the renderer. `task world:pregen` generates only chunks for this pack unless `--dh` is given, which installs the pack's Distant Horizons jar into its work server. Dedicated servers use Chunksmith's server-side LOD store instead.
 - Vein Miner is a data pack (7.1.1 for 1.21.1), not a mod. [Global Packs](https://modrinth.com/mod/globalpacks) loads it from `datapacks/` when a world is created, so an existing world needs it copied into `world/datapacks`. Its licence is GPL-3.0; it is on Modrinth only, so the CurseForge export contains the zip. Crouch and break a log to use it. Cleaning up leaves needs its separate Leave Decay add-on, which is not installed.
 - Argentum (startup optimization) exists only on CurseForge, so the Modrinth export bundles its jar. Its licence, [PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0), allows that if everyone who gets the jar also gets the terms or this link, so put the link on the pack page before publishing. It leaves work to ModernFix and FerriteCore where they do the same. It changes how NeoForge and Mixin load classes, so when a start fails in a strange way, delete `.argentum/` first, then try without the mod. Its switches are in `config/argentum-launch.toml` and `config/argentum-client.toml`.
 
@@ -77,8 +78,8 @@ Measured on 2026-12-27 with `just profile lunarshore --worldgen` on a 6-core Ryz
 
 ## Servers
 
-- Distant Horizons must have the same version on the server and on every client.
-- Pre-generate distant terrain while nobody plays, for example `/dh pregen start overworld 0 0 256` for 256 chunks around the centre. `/dh pregen status` shows the progress.
+- Distant Horizons and Turbo for Distant Horizons are not in the server pack. Chunksmith's server LOD store is enabled in `.pakku/server-overrides/config/chunksmith/config.json`.
+- Pre-generate worlds before handing them out with `task world:pregen`. Add `--dh` to include distant terrain with the pack's Distant Horizons jar.
 
 ## Memory and Java options
 

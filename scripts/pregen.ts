@@ -7,14 +7,15 @@ import { parseArgs } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { unzipSync } from "fflate";
 import { readCheckout } from "./lib/checkout.ts";
-import { downloadVerified } from "./lib/download.ts";
+import { downloadVerified, type Checksum } from "./lib/download.ts";
 import { BastionError, main } from "./lib/errors.ts";
 import { run, spawnLines, type LineProcess } from "./lib/exec.ts";
 import { parseJavaMajor } from "./lib/java.ts";
-import { readConfig, readLock } from "./lib/lock.ts";
+import { readConfig, readLock, type LockProject } from "./lib/lock.ts";
 import { nbtValue } from "./lib/nbt.ts";
 import { packEnv, selectedPack } from "./lib/packs.ts";
 import { repoRoot } from "./lib/paths.ts";
+import { isExported, sideOf } from "./lib/platforms.ts";
 import { areaChunks, areaParts, chunkCount, PART_CHUNKS } from "./lib/pregen-area.ts";
 import { unfinishedChunks, type Pos } from "./lib/region.ts";
 import { assertZippable, zipDirectory } from "./lib/zip.ts";
@@ -109,6 +110,8 @@ export interface Request {
     dimensions?: string[];
     zip: boolean;
     memory: string;
+    /** Adds a client-only Distant Horizons jar to the work server and generates distant terrain. */
+    dh: boolean;
 }
 
 export interface Deps {
@@ -122,6 +125,8 @@ export interface Deps {
     installServer(serverDir: string, neoforge: string, signal: AbortSignal): Promise<void>;
     /** Adds Chunksmith to the server in `serverDir`. */
     installChunksmith(serverDir: string): Promise<void>;
+    /** Adds Distant Horizons to the server in `serverDir` when the server export leaves it out. */
+    installDistantHorizons(serverDir: string, download: DistantHorizonsDownload): Promise<void>;
     startServer(serverDir: string, neoforge: string, memory: string): LineProcess;
 }
 
@@ -133,12 +138,14 @@ type Record_ = {
     lock: string;
     /** Missing in worlds begun before Chunksmith generated them. */
     chunksmith?: string;
+    /** Missing in worlds begun before Distant Horizons was optional. */
+    dh?: boolean;
     prepared: boolean;
 };
 
 function usage(message: string): BastionError {
     return new BastionError(message, {
-        hint: "usage: task world:pregen PACK=<id> -- <name> [--radius 64] [--seed S] [--dimension minecraft:the_nether] [--zip]",
+        hint: "usage: task world:pregen PACK=<id> -- <name> [--radius 64] [--seed S] [--dimension minecraft:the_nether] [--zip] [--dh]",
         docs: `${DOCS}#pregen-usage`,
     });
 }
@@ -174,6 +181,7 @@ export function parseRequest(argv: string[]): Request {
                 dimension: { type: "string", multiple: true },
                 memory: { type: "string" },
                 zip: { type: "boolean" },
+                dh: { type: "boolean" },
             },
         });
     } catch (e) {
@@ -198,27 +206,79 @@ export function parseRequest(argv: string[]): Request {
         dimensions: values.dimension && [...new Set(values.dimension.map(normalizeDimension))],
         zip: values.zip === true,
         memory,
+        dh: values.dh === true,
     };
 }
 
-/** Distant Horizons has to be in the server export, and both settings files depend on it. */
-export function assertDistantHorizons(packDir: string): void {
+export type DistantHorizonsDownload = {
+    url: string;
+    fileName: string;
+    checksum: Checksum;
+};
+
+export type DistantHorizonsPlan =
+    | { use: false; available: boolean }
+    | { use: true; install: false }
+    | { use: true; install: true; download: DistantHorizonsDownload };
+
+const CHECKSUM_ORDER = ["sha512", "sha256", "sha1"] as const;
+
+function fileChecksum(file: LockProject["files"][number]): Checksum | undefined {
+    for (const algorithm of CHECKSUM_ORDER) {
+        const value = file.hashes?.[algorithm];
+        if (value) return { algorithm, value };
+    }
+    return undefined;
+}
+
+function distantHorizonsFile(
+    project: LockProject,
+    target: string,
+): DistantHorizonsDownload | undefined {
+    const preferred =
+        target === "curseforge" ? ["curseforge", "modrinth"] : ["modrinth", "curseforge"];
+    const files = [
+        ...preferred.flatMap((platform) => project.files.filter((f) => f.type === platform)),
+        ...project.files,
+    ];
+    for (const file of files) {
+        const checksum = fileChecksum(file);
+        if (file.url && checksum) {
+            return { url: file.url, fileName: file.file_name, checksum };
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Decides whether the work server uses Distant Horizons. A server-side mod is used as is; a
+ * client-only one is used only when asked for, because the server files leave it out.
+ */
+export function assertDistantHorizons(packDir: string, requireDh = false): DistantHorizonsPlan {
     const lock = readLock(packDir);
-    const overrides = readConfig(packDir).projects ?? {};
-    const present = lock.projects.some((p) => {
-        const slugs = Object.values(p.slug);
-        if (!slugs.some((s) => DH_SLUGS.includes(s))) return false;
-        const override = [...slugs, ...Object.values(p.name), p.pakku_id]
-            .map((key) => overrides[key])
-            .find(Boolean);
-        return (override?.side ?? p.side) !== "CLIENT" && override?.export !== false;
-    });
-    if (!present) {
-        throw new BastionError("This pack has no Distant Horizons on its server side", {
-            hint: "add it with `task mods:add PACK=<id> -- distanthorizons` and keep its side BOTH",
-            docs: `${DOCS}#pregen-needs-distant-horizons`,
+    const config = readConfig(packDir);
+    const project = lock.projects.find((p) =>
+        Object.values(p.slug).some((s) => DH_SLUGS.includes(s)),
+    );
+    if (!project || !isExported(config, project)) {
+        if (requireDh) {
+            throw new BastionError("This pack has no Distant Horizons", {
+                hint: "add it with `task mods:add PACK=<id> -- distanthorizons`, or omit --dh",
+                docs: `${DOCS}#pregen-needs-distant-horizons`,
+            });
+        }
+        return { use: false, available: false };
+    }
+    if (sideOf(config, project) !== "CLIENT") return { use: true, install: false };
+    if (!requireDh) return { use: false, available: true };
+    const download = distantHorizonsFile(project, lock.target);
+    if (!download) {
+        throw new BastionError("Distant Horizons has no downloadable file in pakku-lock.json", {
+            hint: "run `task mods:update PACK=<id>`, or add it again with `task mods:add`",
+            docs: `${DOCS}#pregen-distant-horizons-download`,
         });
     }
+    return { use: true, install: true, download };
 }
 
 function exists(path: string): boolean {
@@ -262,6 +322,9 @@ export function resumeRecord(
     const sorted = (d: string[]) => d.toSorted().join(" ");
     if (request.dimensions && sorted(request.dimensions) !== sorted(old.dimensions)) {
         differs.push(`dimensions (${sorted(old.dimensions)}, now ${sorted(request.dimensions)})`);
+    }
+    if (request.dh && old.dh === false) {
+        differs.push("Distant Horizons (off, now --dh)");
     }
     if (current.neoforge !== old.neoforge) {
         differs.push(`NeoForge version (${old.neoforge}, now ${current.neoforge})`);
@@ -322,9 +385,11 @@ async function configureServer(
             "region-file-compression": "deflate",
         }),
     );
-    const turbo = join(serverDir, "config", "dhturbo-common.toml");
-    await mkdir(dirname(turbo), { recursive: true });
-    await writeFile(turbo, setTurboGenerator(await readText(turbo)));
+    if (record.dh ?? true) {
+        const turbo = join(serverDir, "config", "dhturbo-common.toml");
+        await mkdir(dirname(turbo), { recursive: true });
+        await writeFile(turbo, setTurboGenerator(await readText(turbo)));
+    }
     const chunksmith = join(serverDir, "config", "chunksmith");
     // With the task of an interrupted run it would ask for a confirmation; the chunks are skipped anyway.
     await rm(join(chunksmith, "tasks"), { recursive: true, force: true });
@@ -430,9 +495,9 @@ class Server {
     }
 
     /** Asks the server to save and quit, and kills it only when it does not. Ignores Ctrl+C. */
-    async stop(): Promise<number> {
+    async stop(distantHorizons = true): Promise<number> {
         this.process.send("cs pause");
-        this.process.send("dh pregen stop");
+        if (distantHorizons) this.process.send("dh pregen stop");
         this.process.send("stop");
         const deadline = this.clock.now() + STOP_MS;
         while (this.code === undefined && this.clock.now() < deadline) await this.clock.sleep(500);
@@ -634,6 +699,7 @@ export async function generate(
     signal: AbortSignal,
 ): Promise<Area[]> {
     const { record, world } = o;
+    const usesDh = record.dh ?? true;
     deps.log("Starting the server; large packs take a few minutes...");
     const server = new Server(
         deps.startServer(o.serverDir, record.neoforge, o.memory),
@@ -644,7 +710,7 @@ export async function generate(
     try {
         await server.ready();
         await server.command("list", ANSWERED);
-        await configureDistantHorizons(server, o.serverDir, deps.clock);
+        if (usesDh) await configureDistantHorizons(server, o.serverDir, deps.clock);
         await server.command("save-all flush", SAVED);
         const spawn = readSpawn(await readFile(join(world, "level.dat")));
         areas = record.dimensions.map((dimension) => {
@@ -663,26 +729,28 @@ export async function generate(
             );
             await deps.clock.sleep(SETTLE_MS);
             await server.command("save-all flush", SAVED);
-            // Distant Horizons records chunks as they are generated, but misses some.
-            deps.log("  adding the distant terrain that is still missing");
-            await pass(
-                server,
-                `dh pregen start ${area.dimension} ${area.x} ${area.z} ${record.radius}`,
-                deps,
-            );
-            await deps.clock.sleep(SETTLE_MS);
-            await server.command("save-all flush", SAVED);
+            if (usesDh) {
+                // Distant Horizons records chunks as they are generated, but misses some.
+                deps.log("  adding the distant terrain that is still missing");
+                await pass(
+                    server,
+                    `dh pregen start ${area.dimension} ${area.x} ${area.z} ${record.radius}`,
+                    deps,
+                );
+                await deps.clock.sleep(SETTLE_MS);
+                await server.command("save-all flush", SAVED);
+            }
         }
     } catch (e) {
         if (server.code === undefined) {
             deps.log("Stopping the server...");
             // The original error matters more than a failed stop.
-            await server.stop().catch(() => {});
+            await server.stop(usesDh).catch(() => {});
         }
         throw e;
     }
     deps.log("Stopping the server...");
-    const code = await server.stop();
+    const code = await server.stop(usesDh);
     if (code !== 0) throw server.error(`The server exited with ${code} while saving`);
     if (signal.aborted) throw new Interrupted();
     return areas;
@@ -745,7 +813,6 @@ export async function pregen(
 ): Promise<{ world: string; zip?: string }> {
     const started = deps.clock.now();
     const name = assertWorldName(request.name);
-    assertDistantHorizons(packDir);
     const lockText = readFileSync(join(packDir, "pakku-lock.json"));
     const neoforge = readLock(packDir).loaders["neoforge"];
     if (!neoforge || !/^[0-9A-Za-z.+-]+$/.test(neoforge)) {
@@ -774,11 +841,19 @@ export async function pregen(
             docs: `${DOCS}#pregen-options-conflict`,
         });
     }
+    const distantHorizons = assertDistantHorizons(
+        packDir,
+        request.dh || (begun && (old!.dh ?? true)),
+    );
+    if (!distantHorizons.use && distantHorizons.available) {
+        deps.log("Distant Horizons is client-only; pass --dh to add it to the work server");
+    }
     let record: Record_ = begun
         ? resumeRecord(old!, request, current, folder)
         : {
               ...current,
               chunksmith: CHUNKSMITH.version,
+              dh: distantHorizons.use,
               seed: request.seed ?? String(randomBytes(8).readBigInt64BE()),
               radius: request.radius ?? DEFAULT_RADIUS,
               dimensions: request.dimensions ?? [OVERWORLD],
@@ -815,6 +890,9 @@ export async function pregen(
             deps.log(`Installing the NeoForge ${neoforge} server...`);
             await deps.installServer(serverDir, neoforge, signal);
             await deps.installChunksmith(serverDir);
+            if (distantHorizons.use && distantHorizons.install) {
+                await deps.installDistantHorizons(serverDir, distantHorizons.download);
+            }
             record = { ...record, prepared: true };
             await writeRecord(recordFile, record);
         }
@@ -909,7 +987,7 @@ async function installNeoForge(serverDir: string, version: string, signal: Abort
     await downloadVerified({
         url,
         dest,
-        sha256: sum,
+        checksum: { algorithm: "sha256", value: sum },
         label: "the NeoForge installer",
         fileName: jar,
         retryHint: "check your network connection and run the same command again",
@@ -936,9 +1014,25 @@ async function installChunksmith(serverDir: string) {
     await downloadVerified({
         url,
         dest: join(serverDir, "mods", fileName),
-        sha256,
+        checksum: { algorithm: "sha256", value: sha256 },
         label: `Chunksmith ${version}`,
         fileName,
+        retryHint: "check your network connection and run the same command again",
+        checksumHint: "run the same command again",
+        downloadDocs: docs,
+        checksumDocs: docs,
+    });
+}
+
+async function installDistantHorizons(serverDir: string, download: DistantHorizonsDownload) {
+    const docs = `${DOCS}#pregen-distant-horizons-download`;
+    await mkdir(join(serverDir, "mods"), { recursive: true });
+    await downloadVerified({
+        url: download.url,
+        dest: join(serverDir, "mods", download.fileName),
+        checksum: download.checksum,
+        label: "Distant Horizons",
+        fileName: download.fileName,
         retryHint: "check your network connection and run the same command again",
         checksumHint: "run the same command again",
         downloadDocs: docs,
@@ -1024,6 +1118,7 @@ if (import.meta.main) {
             exportServer: () => exportServer(root, id, dir),
             installServer: installNeoForge,
             installChunksmith,
+            installDistantHorizons,
             startServer: (serverDir, _neoforge, memory) => {
                 const script = process.platform === "win32" ? "run.bat" : "run.sh";
                 const args = launchArgument(readFileSync(join(serverDir, script), "utf8"));

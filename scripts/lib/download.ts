@@ -2,21 +2,29 @@ import { createHash } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { BastionError } from "./errors.ts";
 
-export async function verifySha256(file: string, expected: string): Promise<boolean> {
+export type HashAlgorithm = "sha1" | "sha256" | "sha512";
+
+export type Checksum = { algorithm: HashAlgorithm; value: string };
+
+export async function verifyChecksum(file: string, expected: Checksum): Promise<boolean> {
     try {
-        const hash = createHash("sha256")
+        const hash = createHash(expected.algorithm)
             .update(await readFile(file))
             .digest("hex");
-        return hash === expected.toLowerCase();
+        return hash === expected.value.toLowerCase();
     } catch {
         return false;
     }
 }
 
+export async function verifySha256(file: string, expected: string): Promise<boolean> {
+    return verifyChecksum(file, { algorithm: "sha256", value: expected });
+}
+
 export interface DownloadVerifiedOptions {
     url: string;
     dest: string;
-    sha256: string;
+    checksum: Checksum;
     /** Human name used in messages, e.g. "Pakku". */
     label: string;
     /** File name used in the checksum message, e.g. "pakku.jar". */
@@ -33,11 +41,11 @@ export interface DownloadVerifiedOptions {
     timeoutMs?: number;
 }
 
-/** Downloads `url` to `dest` through a `.part` file, verifying SHA-256 before the final rename. */
+/** Downloads `url` to `dest` through a `.part` file, verifying its checksum before the final rename. */
 export async function downloadVerified(
     opts: DownloadVerifiedOptions,
 ): Promise<"present" | "downloaded"> {
-    if (await verifySha256(opts.dest, opts.sha256)) return "present";
+    if (await verifyChecksum(opts.dest, opts.checksum)) return "present";
     const part = `${opts.dest}.part`;
     const doFetch = opts.fetchImpl ?? fetch;
     try {
@@ -51,7 +59,7 @@ export async function downloadVerified(
             });
         }
         await writeFile(part, Buffer.from(await res.arrayBuffer()));
-        if (!(await verifySha256(part, opts.sha256))) {
+        if (!(await verifyChecksum(part, opts.checksum))) {
             throw new BastionError(`${opts.fileName} checksum mismatch`, {
                 hint: opts.checksumHint,
                 docs: opts.checksumDocs,

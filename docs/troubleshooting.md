@@ -629,9 +629,15 @@ Each checkout of the repository, main or Git worktree, has its own development i
 
 ### Pregen needs Distant Horizons
 
-- Symptom: `This pack has no Distant Horizons on its server side`.
-- Cause: the mod is not in the lock, is on side `CLIENT`, or is not exported.
-- Fix: `task mods:add PACK=<id> -- distanthorizons` and keep its side `BOTH` ([wrong-mod-side](guides/wrong-mod-side.md)).
+- Symptom: `This pack has no Distant Horizons`, only with `--dh`.
+- Cause: `--dh` asks for distant terrain, but the mod is not in the lock or has `"export": false`.
+- Fix: `task mods:add PACK=<id> -- distanthorizons`, or leave out `--dh` to generate only chunks. Its side may be `CLIENT` or `BOTH`.
+
+### Pregen Distant Horizons download
+
+- Symptom: `Distant Horizons has no downloadable file in pakku-lock.json`, `Failed to download Distant Horizons`, or a checksum mismatch of its jar.
+- Cause: with `--dh` on a client-only mod, the lock entry has no file URL or usable hash, no network, or Modrinth/CurseForge is unreachable.
+- Fix: for a missing file run `task mods:update PACK=<id>` (or add the mod again); otherwise run the same command again.
 
 ### Pregen world exists
 

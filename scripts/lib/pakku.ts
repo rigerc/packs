@@ -20,7 +20,7 @@ export async function ensurePakku(opts: EnsurePakkuOptions): Promise<"present" |
     return downloadVerified({
         url: `https://github.com/juraj-hrivnak/pakku/releases/download/v${opts.version}/pakku.jar`,
         dest: opts.dest,
-        sha256: opts.sha256,
+        checksum: { algorithm: "sha256", value: opts.sha256 },
         label: "Pakku",
         fileName: "pakku.jar",
         retryHint: "check your network connection and retry `task setup`",

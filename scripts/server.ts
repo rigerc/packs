@@ -76,7 +76,7 @@ async function prepareAuthlib(root: string, id: string): Promise<string> {
     await downloadVerified({
         url: `https://github.com/yushijinhun/authlib-injector/releases/download/v${version}/authlib-injector-${version}.jar`,
         dest: join(dir, AUTHLIB_JAR),
-        sha256,
+        checksum: { algorithm: "sha256", value: sha256 },
         label: "authlib-injector",
         fileName: AUTHLIB_JAR,
         retryHint: "check your network connection and retry `task server:up`",
