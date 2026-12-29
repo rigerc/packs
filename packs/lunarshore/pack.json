@@ -26,7 +26,9 @@
             "bettermodmenu": "All Rights Reserved; Modrinth-only, verify modpack redistribution permission before publishing",
             "create-avionics": "MIT; Modrinth-only (CurseForge copy was older)",
             "vein_miner": "GPL-3.0; Modrinth-only data pack, so the CurseForge export bundles the zip (LunarShore NOTES.md)",
-            "spbr": "GPL-3.0-or-later; Modrinth-only resource pack, so the CurseForge export bundles the zip"
+            "spbr": "GPL-3.0-or-later; Modrinth-only resource pack, so the CurseForge export bundles the zip",
+            "chunksmith": "GPL-3.0; Modrinth-only, so the CurseForge export bundles the jar",
+            "immersive-controls": "ol1v3's MMC License forbids overriding its jar in a modpack and requires a download from CurseForge or Modrinth; CurseForge download blocked, so do not publish the CurseForge export until the author allows it or the mod is removed"
         },
         "modrinth": {
             "create-stuff-additions-curios-jetpacks": "MIT; CurseForge-only, so the Modrinth export bundles the jar",

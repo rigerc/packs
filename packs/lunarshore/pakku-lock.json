@@ -2984,6 +2984,44 @@
             ]
         },
         {
+            "pakku_id": "jz87RBEeOxnVZM0G",
+            "type": "MOD",
+            "side": "BOTH",
+            "slug": {
+                "modrinth": "chunksmith"
+            },
+            "name": {
+                "modrinth": "Chunksmith"
+            },
+            "id": {
+                "modrinth": "4BeAEBIb"
+            },
+            "files": [
+                {
+                    "type": "modrinth",
+                    "file_name": "chunksmith-5.2.0+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21",
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/4BeAEBIb/versions/ibKdaG1M/chunksmith-5.2.0+1.21.1-neoforge.jar",
+                    "id": "ibKdaG1M",
+                    "parent_id": "4BeAEBIb",
+                    "hashes": {
+                        "sha512": "b2d1dec8964364768ef54958f54bf2d66d2e9db9871b57a13505ddff9d955ca5e14b1a937021740bbfaf970278c2d348f20a141fd646b69fa6d69e49872c73c8",
+                        "sha1": "d6ecfa3fcfa442e09e782588d77f2b43bb3447c4"
+                    },
+                    "required_dependencies": [],
+                    "size": 806760,
+                    "date_published": "2026-12-29T18:09:39.296662Z"
+                }
+            ]
+        },
+        {
             "pakku_id": "yFcj7zJMm6YISzqD",
             "type": "MOD",
             "side": "CLIENT",
@@ -13611,49 +13649,22 @@
             ]
         },
         {
-            "pakku_id": "07JB2lttymG6apvg",
+            "pakku_id": "AqMhmBNfkk38a2G1",
             "pakku_links": [
-                "kRFkee1nI7AmlI2l"
+                "0GfQAiHArdeoeqxy"
             ],
             "type": "MOD",
             "side": "CLIENT",
             "slug": {
-                "curseforge": "immersive-controls",
                 "modrinth": "immersive-controls"
             },
             "name": {
-                "curseforge": "Immersive Controls",
                 "modrinth": "Immersive Controls"
             },
             "id": {
-                "curseforge": "1899155",
                 "modrinth": "94iseguQ"
             },
-            "redistributable": false,
             "files": [
-                {
-                    "type": "curseforge",
-                    "file_name": "immersivecontrols-1.0.0-1.21.1-neoforge.jar",
-                    "mc_versions": [
-                        "1.21.1"
-                    ],
-                    "loaders": [
-                        "neoforge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://edge.forgecdn.net/files/1056/5408/immersivecontrols-1.0.0-1.21.1-neoforge.jar",
-                    "id": "10565408",
-                    "parent_id": "1899155",
-                    "hashes": {
-                        "sha1": "fb4ea797c88959c0e84ec6740c8b5390ba7ff23b",
-                        "md5": "c2738cb98d16f7bbb5c5ca3230e6b000"
-                    },
-                    "required_dependencies": [
-                        "1104882"
-                    ],
-                    "size": 134065,
-                    "date_published": "2026-12-24T02:21:38.273Z"
-                },
                 {
                     "type": "modrinth",
                     "file_name": "immersivecontrols-1.0.0+1.21.1-neoforge.jar",
@@ -23542,43 +23553,22 @@
             ]
         },
         {
-            "pakku_id": "kRFkee1nI7AmlI2l",
+            "pakku_id": "0GfQAiHArdeoeqxy",
             "type": "MOD",
             "side": "BOTH",
             "slug": {
-                "modrinth": "txnilib",
-                "curseforge": "txnilib"
+                "curseforge": "txnilib",
+                "modrinth": "txnilib"
             },
             "name": {
-                "modrinth": "TxniLib",
-                "curseforge": "TxniLib"
+                "curseforge": "TxniLib",
+                "modrinth": "TxniLib"
             },
             "id": {
-                "modrinth": "vBbPDuOs",
-                "curseforge": "1104882"
+                "curseforge": "1104882",
+                "modrinth": "vBbPDuOs"
             },
             "files": [
-                {
-                    "type": "modrinth",
-                    "file_name": "txnilib-2.1.0+1.21.1-neoforge.jar",
-                    "mc_versions": [
-                        "1.21.1"
-                    ],
-                    "loaders": [
-                        "neoforge"
-                    ],
-                    "release_type": "release",
-                    "url": "https://cdn.modrinth.com/data/vBbPDuOs/versions/fqFbbxlH/txnilib-2.1.0+1.21.1-neoforge.jar",
-                    "id": "fqFbbxlH",
-                    "parent_id": "vBbPDuOs",
-                    "hashes": {
-                        "sha512": "7aaa18856b781e50339fd407795d1b42aa2fa78308bb3db1ad7ffd259cfa2f71564372474cf9d3f07f9697d8b37a174bc838c3054728f57a99f5518dec15c413",
-                        "sha1": "5e1bf8d61cb1f7af8d13adda8913770066e7ae45"
-                    },
-                    "required_dependencies": [],
-                    "size": 718922,
-                    "date_published": "2026-12-14T06:45:35.902439Z"
-                },
                 {
                     "type": "curseforge",
                     "file_name": "txnilib-2.1.0-1.21.1-neoforge.jar",
@@ -23599,6 +23589,27 @@
                     "required_dependencies": [],
                     "size": 718922,
                     "date_published": "2026-12-14T06:45:36.890Z"
+                },
+                {
+                    "type": "modrinth",
+                    "file_name": "txnilib-2.1.0+1.21.1-neoforge.jar",
+                    "mc_versions": [
+                        "1.21.1"
+                    ],
+                    "loaders": [
+                        "neoforge"
+                    ],
+                    "release_type": "release",
+                    "url": "https://cdn.modrinth.com/data/vBbPDuOs/versions/fqFbbxlH/txnilib-2.1.0+1.21.1-neoforge.jar",
+                    "id": "fqFbbxlH",
+                    "parent_id": "vBbPDuOs",
+                    "hashes": {
+                        "sha512": "7aaa18856b781e50339fd407795d1b42aa2fa78308bb3db1ad7ffd259cfa2f71564372474cf9d3f07f9697d8b37a174bc838c3054728f57a99f5518dec15c413",
+                        "sha1": "5e1bf8d61cb1f7af8d13adda8913770066e7ae45"
+                    },
+                    "required_dependencies": [],
+                    "size": 718922,
+                    "date_published": "2026-12-14T06:45:35.902439Z"
                 }
             ]
         },

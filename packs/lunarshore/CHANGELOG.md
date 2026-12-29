@@ -13,6 +13,7 @@ All notable changes to this modpack are documented here. The format follows [Kee
 - Carry the original decisions and known problems in `NOTES.md` and `keybind-shares.json`.
 - Add Vanilla Backport and its library, Platform: mobs, biomes and blocks from newer Minecraft versions, such as the Pale Garden, Happy Ghast and Copper Golem. Its wild zombie horses are off, because Icy's Better Horses already spawns them.
 - Add Argentum, which is meant to shorten the startup of the game and the server. It keeps a cache in `.argentum/`, which is safe to delete.
+- Add Chunksmith, the chunk pregenerator that `task world:pregen` uses, to the pack.
 
 ### Changed
 
@@ -24,4 +25,5 @@ All notable changes to this modpack are documented here. The format follows [Kee
 - Mark Sounds as client-only: version 2.8.0 stops a dedicated server.
 - Replace AxonOS Keybinds and AxonOS Core with Immersive Controls (client-only; its library TxniLib was already in the pack). Controlling's key bindings screen is the default again.
 - Remove Traveler's Titles.
+- Take Immersive Controls from Modrinth only: its CurseForge file answers 403 to downloads outside the CurseForge app, which broke `pakku fetch`. Its licence forbids bundling the jar, so do not publish the CurseForge export.
 - Add Field Guide and its Recipes & Structures addon, an in-game guide with recipe and structure tabs. Its libraries Asphodel API, Immersive Overlays and Item Descriptions come with it.
