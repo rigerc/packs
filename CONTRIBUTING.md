@@ -18,7 +18,7 @@ Each pack is a folder under `packs/` (`task packs:list`). Tasks act on `PACK=<id
 3. Launch the game and test. Run `task doctor PACK=<id>` after adding mods.
 4. Add a line under `## [Unreleased]` in `packs/<id>/CHANGELOG.md`.
 5. Run `task check`, `task test` and `task build PACK=<id>` (`task fix` repairs formatting).
-6. Open a pull request. CI repeats these checks and boots a real server with each changed pack.
+6. Open a pull request. CI repeats `task check`, `task test` and builds each changed pack. Ordinary pull-request CI does not boot a server; run `task server:smoke PACK=<id>` locally for pack or mod changes. The server smoke test also runs on manual CI dispatch, mod-update PRs and release workflows.
 
 Keep each PR to one topic and, where possible, one pack. Do not include unrelated config churn. If a config file changes on every launch, tell the maintainers instead of committing it.
 
