@@ -55,6 +55,8 @@ guiScale:3
 soundCategory_master:0.6
 ```
 
+`saveAll` also fills `defaultResourcePacks` in `packs/<id>/config/defaultoptions-common.toml`. Set it back to `[]` and keep the `resourcePacks:` line in `options.txt` instead. The setting is applied after the game has loaded, so the first launch [loads everything twice](../troubleshooting.md#first-launch-hangs-in-a-world).
+
 Resolve key conflicts between the pack's mods in `keybindings.txt`. Ship `servers.dat` only if the pack has a public server, otherwise delete it. Defaults for client mods, such as Sodium, go under `extra/config/`.
 
 ## Test
